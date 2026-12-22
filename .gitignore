@@ -1,0 +1,31 @@
+# Installed packages and build output
+node_modules/
+dist/
+
+# Android build files and private settings
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+*.apk
+*.aab
+
+# App signing keys: never upload these
+*.jks
+*.keystore
+keystore.properties
+
+# Secrets
+.env
+.env.*
+
+# Editor, system and backup files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.bak
