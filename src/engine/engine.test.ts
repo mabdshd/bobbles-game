@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAMPAIGN, INTRO, WAYS_CAP, WORLDS, buildCampaign, buildLevel, emptyArrangement, forces, freeHooks,
-  hint, hookKey, isSolved, levelInfo, lift, makeLevel, place, signature, solutions,
+  hint, hookKey, isSolved, levelInfo, lift, makeLevel, place, signature, solutions, validArrangement,
   type Arrangement, type Hook, type Puzzle,
 } from './engine';
 import { LEVELS } from '../levels';
@@ -111,6 +111,15 @@ describe('rules', () => {
     expect(signature(left)).toBe(signature(INTRO.branch));
   });
 
+  it('a saved arrangement is checked before it is used again', () => {
+    const p = INTRO.branch;
+    expect(validArrangement(p, [hook(0, -1, 1), null, hook(1, 1, 2)])).toBe(true);
+    expect(validArrangement(p, [hook(0, -1, 1), hook(0, -1, 1), null])).toBe(false);
+    expect(validArrangement(p, [hook(0, 1, 1), null, null])).toBe(false);
+    expect(validArrangement(p, [null, null])).toBe(false);
+    expect(validArrangement(p, 'broken')).toBe(false);
+  });
+
   it('levels map to the right worlds', () => {
     expect(CAMPAIGN).toBe(160);
     expect(levelInfo(1)).toEqual({ world: 0, index: 0 });
@@ -163,8 +172,9 @@ describe('levels', () => {
         ...p.pieces.filter((x) => x.kind !== 'balloon').map((x) => x.weight),
         ...p.sleepers.map((x) => x.weight),
       ];
-      expect(new Set(weights).size).toBe(weights.length);
       const { world, index } = levelInfo(k + 1);
+      // Hand-made teaching levels may repeat a weight on purpose (level 1 has two of the same Bobble).
+      if (index >= WORLDS[world].intro.length) expect(new Set(weights).size).toBe(weights.length);
       if (index === 0) rows.push(`${WORLDS[world].id}:`);
       rows[rows.length - 1] += ` ${p.score}`;
     });

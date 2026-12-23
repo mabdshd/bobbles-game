@@ -1,17 +1,22 @@
-import { useEffect, useState } from 'react';
-import { WORLDS, levelInfo } from './engine/engine';
+import { useEffect, useRef, useState } from 'react';
+import { CAMPAIGN, WORLDS, levelInfo } from './engine/engine';
 import { puzzleFor } from './campaign';
-import { explain, type BeamWhy } from './explain';
-import { Home } from './Home';
-import { CHEER, IntroArt, STORY, introFor } from './intros';
+import { Home, Island, Plants, WORLD_TITLES, growthText, plantsFor, stageOf, timeOfDay } from './Home';
+import { paletteOf } from './scenes';
+import { BranchView, worldStart } from './BranchView';
+import { IntroArt, introFor, introsUpTo } from './intros';
+import { Character } from './Character';
+import { radius } from './layout';
 import { Play, type Solve } from './Play';
 import {
-  addLog, goldenMoves, leavesFor, loadSave, loadSettings, logText, nextTitle, resetAll, storeSave,
-  storeSettings, titleFor, totalLeaves, type LevelRecord, type Save, type Settings,
+  addLog, finishedAll, goldenMoves, leavesFor, loadSave, loadSettings, loadUnfinished, logText, nextTitle, resetAll, storeSave,
+  FINAL_TITLE, storeSettings, storeUnfinished, titleFor, totalLeaves, type LevelRecord, type Save, type Settings, type Unfinished,
 } from './progress';
-import { setMuted } from './sound';
+import { setAmbience, setMuted } from './sound';
 
-const WORLD_NAMES = ['Meadow', 'Branches', 'Sleepers', 'Balloons', 'Parcels', 'Twins', 'Endless Sky'];
+const WORLD_NAMES = [...WORLD_TITLES, 'Starlit Sky'];
+
+type Screen = 'home' | 'branch' | 'play';
 
 interface Result {
   leaves: number;
@@ -21,7 +26,11 @@ interface Result {
   golden: number;
   best: number | null;
   newBest: boolean;
-  why: BeamWhy[];
+  /** The level already had a blossom before this solve. */
+  hadBlossom: boolean;
+  grewTo: number | null;
+  /** False during the celebration; the card appears once it is over. */
+  shown: boolean;
 }
 
 function Leaf({ state, size = 36 }: { state: 'green' | 'gold' | 'empty'; size?: number }) {
@@ -40,12 +49,19 @@ function Leaf({ state, size = 36 }: { state: 'green' | 'gold' | 'empty'; size?: 
   );
 }
 
-function Leaves({ count, size }: { count: number; size?: number }) {
+function Leaves({ count, size = 36 }: { count: number; size?: number }) {
   return (
-    <span className="leaves" role="img" aria-label={`${count} of 3 leaves`}>
-      {[1, 2, 3].map((k) => (
-        <Leaf key={k} size={size} state={k > count ? 'empty' : k === 3 ? 'gold' : 'green'} />
+    <span className="leaves" role="img" aria-label={`${Math.min(count, 2)} of 2 leaves${count >= 3 ? ' and a blossom' : ''}`}>
+      {[1, 2].map((k) => (
+        <Leaf key={k} size={size} state={k > count ? 'empty' : 'green'} />
       ))}
+      <img
+        src="/art/fluent/cherry_blossom_3d.png"
+        alt=""
+        width={size}
+        height={size}
+        style={count >= 3 ? undefined : { filter: 'grayscale(1)', opacity: 0.35 }}
+      />
     </span>
   );
 }
@@ -61,11 +77,18 @@ function Switch({ label, on, onClick }: { label: string; on: boolean; onClick: (
   );
 }
 
-function HomeIcon() {
+function BackIcon() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 11l9-7 9 7" />
-      <path d="M5 10v10h14V10" />
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" />
     </svg>
   );
 }
@@ -73,25 +96,60 @@ function HomeIcon() {
 export function App() {
   const [save, setSave] = useState<Save>(loadSave);
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [screen, setScreen] = useState<'home' | 'play'>('home');
+  const [screen, setScreen] = useState<Screen>('home');
+  const [branch, setBranch] = useState(0);
   const [level, setLevel] = useState<number>(() => loadSave().reached);
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [cheer, setCheer] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [howto, setHowto] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [tester, setTester] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('bobbles.tester') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [taps, setTaps] = useState(0);
+  const overlay = useRef(false);
 
   useEffect(() => {
     setMuted(!settings.sound);
     storeSettings(settings);
   }, [settings]);
 
-  // The phone's Back button returns Home from a level.
   useEffect(() => {
-    const onPop = () => {
-      setScreen('home');
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const ambienceWorld = screen === 'play' ? levelInfo(level).world : screen === 'branch' ? branch : levelInfo(save.reached).world;
+  useEffect(() => {
+    setAmbience(settings.sound && settings.ambience, ambienceWorld);
+  }, [settings.sound, settings.ambience, ambienceWorld]);
+
+  // Back (on screen or on the phone) goes one step: Level → Branch → Tree.
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      // Back closes an open menu first, and stays on the same screen.
+      if (overlay.current) {
+        overlay.current = false;
+        setMenu(false);
+        setHowto(false);
+        return;
+      }
+      const s = e.state as { bobbles?: string; world?: number } | null;
       setResult(null);
       setCheer(null);
+      if (s?.bobbles === 'play') setScreen('play');
+      else if (s?.bobbles === 'branch') {
+        setBranch(s.world ?? 0);
+        setScreen('branch');
+      } else setScreen('home');
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -101,15 +159,23 @@ export function App() {
   const info = levelInfo(level);
   const world = WORLDS[info.world];
   const record = save.levels[level] as LevelRecord | undefined;
+  const unfinished = loadUnfinished();
   const leaves = totalLeaves(save);
-  const title = titleFor(leaves);
-  const upcoming = nextTitle(leaves);
+  const finished = finishedAll(save, CAMPAIGN);
+  const title = titleFor(leaves, finished);
+  const upcoming = nextTitle(leaves, finished);
   const intro = introFor(level);
-  const showIntro = screen === 'play' && !!intro && !save.seen.includes(intro.id) && result === null;
+  const showIntro = screen === 'play' && level !== 1 && !!intro && !save.seen.includes(intro.id) && result === null;
 
   const update = (next: Save) => {
     storeSave(next);
     setSave(next);
+  };
+
+  const openBranch = (w: number) => {
+    setBranch(w);
+    window.history.pushState({ bobbles: 'branch', world: w }, '');
+    setScreen('branch');
   };
 
   const open = (n: number) => {
@@ -123,14 +189,35 @@ export function App() {
     }
   };
 
-  const goHome = () => {
-    const state = window.history.state as { bobbles?: string } | null;
-    if (state?.bobbles === 'play') window.history.back();
+  const back = () => {
+    const s = window.history.state as { bobbles?: string } | null;
+    if (s?.bobbles) window.history.back();
     else {
       setScreen('home');
       setResult(null);
       setCheer(null);
     }
+  };
+
+  // The menu and How to play are their own step in the phone's history, so Back closes them first.
+  const openOverlay = (which: 'menu' | 'howto') => {
+    if (!overlay.current) window.history.pushState({ ...(window.history.state ?? {}), overlay: true }, '');
+    overlay.current = true;
+    setMenu(which === 'menu');
+    setHowto(which === 'howto');
+  };
+  const closeOverlay = () => {
+    if (overlay.current) window.history.back();
+    else {
+      setMenu(false);
+      setHowto(false);
+    }
+  };
+
+  // Only the latest unfinished level is kept. Emptying a level (or Restart) forgets it.
+  const keepProgress = (p: Omit<Unfinished, 'level'>) => {
+    if (p.arr.some((h) => !!h) || p.moves > 0 || p.hints > 0) storeUnfinished({ level, ...p });
+    else if (loadUnfinished()?.level === level) storeUnfinished(null);
   };
 
   const solvedNow = (r: Solve) => {
@@ -144,9 +231,22 @@ export function App() {
       reached: Math.max(save.reached, level + 1),
       levels: { ...save.levels, [level]: { leaves: Math.max(prev?.leaves ?? 0, earned), bestMoves: best } },
     };
-    const before = titleFor(totalLeaves(save)).name;
-    const after = titleFor(totalLeaves(next)).name;
+    let grewTo: number | null = null;
+    if (world) {
+      const start = worldStart(info.world);
+      const count = (s: Save) => {
+        let c = 0;
+        for (let n = start; n < start + world.length; n++) if (s.levels[n]) c++;
+        return c;
+      };
+      const a = stageOf(count(save), world.length);
+      const b = stageOf(count(next), world.length);
+      if (b > a) grewTo = b;
+    }
+    const before = titleFor(totalLeaves(save), finishedAll(save, CAMPAIGN)).name;
+    const after = titleFor(totalLeaves(next), finishedAll(next, CAMPAIGN)).name;
     update(next);
+    storeUnfinished(null);
     addLog({ level, seconds: r.seconds, moves: r.moves, hints: r.hints, leaves: earned, at: new Date().toISOString() });
     if (after !== before) setCheer(after);
     setResult({
@@ -157,7 +257,9 @@ export function App() {
       golden: goldenMoves(friends),
       best,
       newBest: !r.helped && prevBest !== null && r.moves < prevBest,
-      why: explain(puzzle, r.arr),
+      hadBlossom: (prev?.leaves ?? 0) >= 3,
+      grewTo,
+      shown: false,
     });
   };
 
@@ -170,6 +272,21 @@ export function App() {
     else fallback();
   };
 
+  // Tapping the version line 5 times shows the tester tools (for playtests).
+  const tapVersion = () => {
+    const n = taps + 1;
+    setTaps(n);
+    if (n >= 5 && !tester) {
+      setTester(true);
+      try {
+        localStorage.setItem('bobbles.tester', '1');
+      } catch {
+        // ignore
+      }
+      setToast('Tester tools are on.');
+    }
+  };
+
   const reset = () => {
     if (!window.confirm('Erase all progress, leaves and titles?')) return;
     resetAll();
@@ -179,58 +296,129 @@ export function App() {
     setRound(0);
     setLevel(1);
     setMenu(false);
+    setHowto(false);
+    overlay.current = false;
     setScreen('home');
   };
 
+  // Tester tool: play any level straight away (solving it unlocks the levels before it).
+  const jump = () => {
+    const n = Math.floor(Number(window.prompt('Play which level?', String(level))));
+    if (!n || n < 1) return;
+    setMenu(false);
+    setHowto(false);
+    overlay.current = false;
+    setResult(null);
+    setCheer(null);
+    setRound((k) => k + 1);
+    setLevel(n);
+    if (screen !== 'play') {
+      window.history.pushState({ bobbles: 'play' }, '');
+      setScreen('play');
+    }
+  };
+
+  const tod = timeOfDay();
+  const scenePal = paletteOf(info.world);
+  const playNight = info.world >= 6;
+  const playBg = 'linear-gradient(' + scenePal.sky + ' 0, ' + scenePal.sky + ' 100px, ' + (playNight ? '#3A4670' : '#FFFFFF') + ' 160px)';
+  const branchPal = paletteOf(branch);
+  const branchBg = 'linear-gradient(' + branchPal.sky + ' 0, ' + branchPal.sky + ' 100px, #FFFFFF 160px)';
   const pct = upcoming ? Math.round(((leaves - title.at) / (upcoming.at - title.at)) * 100) : 100;
 
   const pill = (
-    <button className="pill" onClick={() => setMenu(true)} aria-label={`${title.name}, ${leaves} leaves. Open menu`}>
+    <button className="pill" onClick={() => openOverlay('menu')} aria-label={`${title.name}, ${leaves} leaves. Open menu`}>
       <Leaf state="green" size={20} />
       {leaves}
     </button>
   );
 
+  const branchStart = worldStart(branch);
+  let branchSolved = 0;
+  for (let n = branchStart; n < branchStart + WORLDS[branch].length; n++) {
+    if (save.levels[n]) branchSolved++;
+  }
+
   const headline = result
     ? result.leaves === 3
-      ? 'Golden leaf!'
+      ? 'In full bloom!'
       : result.leaves === 2
-        ? 'Solved on your own!'
-        : 'Solved!'
+        ? 'Lovely and steady!'
+        : 'Balanced!'
     : '';
   const message = result
     ? result.leaves === 3
       ? result.moves === result.friends
-        ? 'Every friend hung just once. Perfect!'
-        : `Golden! Only ${result.moves} moves.`
+        ? 'Every Bobble found its place first time.'
+        : 'Beautifully balanced.'
       : result.leaves === 2
-        ? `Can you hang each friend just once? Do it in ${result.golden} moves for the golden leaf.`
-        : 'Try it without “Show me” to earn more leaves.'
+        ? 'You found your own way.'
+        : 'The garden is a little brighter.'
     : '';
+  // A gentle idea for next time. Never shown after a hint, so asking for help never feels like failing.
+  const blossomTip =
+    result && result.leaves === 2 && !result.hadBlossom
+      ? result.golden === result.friends
+        ? 'For a blossom: hang each Bobble just once.'
+        : 'For a blossom: solve it in ' + result.golden + ' moves or fewer.'
+      : '';
+  // The lesson of the first two levels, said after the player has discovered it.
+  const lesson = result ? (level === 1 ? 'Same weight, same distance: perfectly still.' : level === 2 ? 'The little one balanced the big one by sitting further out!' : '') : '';
 
   return (
-    <main className={settings.reduceMotion ? 'app still' : 'app'}>
-      {screen === 'home' ? (
+    <main className={(settings.reduceMotion ? 'app still' : 'app') + (screen === 'play' && playNight ? ' play-night' : '')} style={screen === 'play' ? { background: playBg } : screen === 'branch' ? { background: branchBg } : undefined}>
+      {screen === 'home' && (
         <>
-          <header className="bar">
+          <header className={'bar on-sky tod-' + tod + (tod === 'night' ? ' night' : '')}>
             <div className="brand">
               <h1>Bobbles</h1>
-              <p>
-                {title.name} · {leaves} leaves back on the tree
-              </p>
+              <p className="brand-sub">The Hanging Garden</p>
+            </div>
+            {pill}
+            <button className="icon menu-btn" onClick={() => openOverlay('menu')} aria-label="Menu">
+              <MenuIcon />
+            </button>
+          </header>
+          <div className="world-bg">
+            <Home tod={tod} save={save} onBranch={openBranch} onLocked={(n) => setToast(`Reach level ${n} to wake this grove.`)} onOpen={open} />
+          </div>
+          <div className="spacer" />
+          <button className="primary wide play-next floating" onClick={() => open(save.reached)}>
+            {unfinished && unfinished.level === save.reached
+              ? `Continue level ${save.reached}`
+              : save.reached === 1
+                ? 'Start playing'
+                : `Play level ${save.reached}`}
+          </button>
+        </>
+      )}
+
+      {screen === 'branch' && (
+        <>
+          <header className="bar">
+            <button className="icon" onClick={back} aria-label="Back to the garden">
+              <BackIcon />
+            </button>
+            <div className="title">
+              <h1>{WORLD_TITLES[branch]}</h1>
+              <p>{growthText(branchSolved, WORLDS[branch].length)}</p>
             </div>
             {pill}
           </header>
-          <Home save={save} onOpen={open} />
+          <BranchView world={branch} save={save} onOpen={open} />
           <button className="primary wide play-next" onClick={() => open(save.reached)}>
-            {save.reached === 1 ? 'Start playing' : `Play level ${save.reached}`}
+            {save.reached >= branchStart && save.reached < branchStart + WORLDS[branch].length
+              ? `Play level ${save.reached}`
+              : `Go to level ${save.reached}`}
           </button>
         </>
-      ) : (
+      )}
+
+      {screen === 'play' && (
         <>
           <header className="bar">
-            <button className="icon" onClick={goHome} aria-label="Home">
-              <HomeIcon />
+            <button className="icon" onClick={back} aria-label="Back">
+              <BackIcon />
             </button>
             <div className="title">
               <h1>
@@ -243,15 +431,23 @@ export function App() {
             </div>
             {pill}
           </header>
-          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} />
+          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} />
         </>
       )}
 
-      {screen === 'play' && result && !cheer && (
+      {toast && (
+        <p className="toast" role="status">
+          {toast}
+        </p>
+      )}
+
+      {screen === 'play' && result && result.shown && (
         <section className="sheet result" aria-live="polite">
-          <Leaves count={result.leaves} size={40} />
+          <Leaves count={result.leaves} size={34} />
           <h2>{headline}</h2>
           <p>{message}</p>
+          {lesson && <p className="lesson">{lesson}</p>}
+          {cheer && <p className="title-up">New title: {cheer}!</p>}
           {!result.helped && (
             <p className="small">
               This time: {result.moves} moves
@@ -259,19 +455,16 @@ export function App() {
               {result.newBest ? ' · new best!' : ''}
             </p>
           )}
-          <details className="why" open={level <= 3}>
-            <summary>Why it balances</summary>
-            {result.why.map((b, k) => (
-              <p key={k}>
-                <strong>{b.name}:</strong> left {b.left.terms.join(' + ') || '0'} = {b.left.total} · right{' '}
-                {b.right.terms.join(' + ') || '0'} = {b.right.total}
-              </p>
-            ))}
-            <p className="small">
-              Each friend pushes weight × distance from the middle. Equal on both sides means level!
-              {result.why.length > 1 ? ' A number in brackets is a whole small beam.' : ''}
-            </p>
-          </details>
+          {blossomTip && <p className="small tip">{blossomTip}</p>}
+          {result.grewTo !== null && (
+            <div className="grew">
+              <div className="grew-grove">
+                <Plants items={plantsFor(result.grewTo, 0, info.world)} scale={0.5} />
+                <Island />
+              </div>
+              <p className="grew-text">{WORLD_TITLES[info.world]} is growing!</p>
+            </div>
+          )}
           <div className="controls">
             <button
               onClick={() => {
@@ -285,23 +478,11 @@ export function App() {
               Next level
             </button>
           </div>
+
         </section>
       )}
 
-      {screen === 'play' && cheer && (
-        <div className="scrim">
-          <section className="sheet title-card" role="dialog" aria-modal="true" aria-labelledby="cheer-title">
-            <IntroArt intro={CHEER} />
-            <p className="eyebrow">New title</p>
-            <h2 id="cheer-title">You’re now a {cheer}!</h2>
-            <p>{leaves} leaves collected. Your friends are proud of you.</p>
-            <button className="primary wide" onClick={() => setCheer(null)}>
-              Yay!
-            </button>
-          </section>
-        </div>
-      )}
-
+      
       {showIntro && intro && (
         <div className="scrim">
           <section className="sheet intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
@@ -315,21 +496,63 @@ export function App() {
         </div>
       )}
 
-      {screen === 'home' && !save.seen.includes('story') && (
+      {screen === 'home' && !save.seen.includes('story3') && (
         <div className="scrim">
-          <section className="sheet intro" role="dialog" aria-modal="true" aria-labelledby="story-title">
-            <IntroArt intro={STORY} />
-            <h2 id="story-title">The Great Tree needs you!</h2>
-            <p>The Great Tree has lost its leaves. Every mobile you balance brings leaves back. Can you make it green again?</p>
-            <button className="primary wide" onClick={() => update({ ...save, seen: [...save.seen, 'story'] })}>
-              Let’s help!
+          <section className="sheet intro story" role="dialog" aria-modal="true" aria-labelledby="story-title">
+            <svg className="story-mobile" viewBox="-150 -46 300 150" aria-hidden="true">
+              <line x1={-150} y1={-36} x2={150} y2={-40} className="wood-shadow" />
+              <line x1={-150} y1={-38} x2={150} y2={-42} className="branch" />
+              <line x1={0} y1={-40} x2={0} y2={0} className="string" />
+              <line x1={-112} y1={0} x2={112} y2={0} className="beam" />
+              <circle cx={0} cy={0} r={6} className="pivot" />
+              <line x1={-96} y1={0} x2={-96} y2={30} className="string" />
+              <Character x={-96} y={30 + radius(2)} r={radius(2)} weight={2} kind="plain" mood="joy" />
+              <line x1={32} y1={0} x2={32} y2={30} className="string" />
+              <Character x={32} y={30 + radius(6)} r={radius(6)} weight={6} kind="plain" mood="joy" />
+            </svg>
+            <h2 id="story-title">The Hanging Garden</h2>
+            <p>High above the clouds, a garden hangs from the Old Tree. Last night the Great Gust tangled it. Balance the Bobbles to make it grow again.</p>
+            <button className="primary wide" onClick={() => update({ ...save, seen: [...save.seen, 'story3'] })}>
+              Let’s begin
+            </button>
+          </section>
+        </div>
+      )}
+
+      {howto && (
+        <div className="scrim" onClick={closeOverlay}>
+          <section
+            className="sheet menu howto"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="howto-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="howto-title">How to play</h2>
+            <p>Hang every Bobble so each branch hangs still. A Bobble further from the middle pushes harder.</p>
+            <p className="small">
+              Drag a Bobble onto a hook, or tap it and then a hook. Undo takes back a move. Hint first points at a Bobble,
+              then shows where it goes. Guide shows how hard each side pushes.
+            </p>
+            {introsUpTo(save.reached)
+              .filter((it) => it.id !== 'welcome')
+              .map((it) => (
+                <div key={it.id} className="howto-card">
+                  <IntroArt intro={it} />
+                  <h3>{it.title}</h3>
+                  <p>{it.text}</p>
+                </div>
+              ))}
+            {save.reached <= CAMPAIGN && <p className="small">More to discover as the garden grows.</p>}
+            <button className="primary wide" onClick={closeOverlay}>
+              Close
             </button>
           </section>
         </div>
       )}
 
       {menu && (
-        <div className="scrim" onClick={() => setMenu(false)}>
+        <div className="scrim" onClick={closeOverlay}>
           <section
             className="sheet menu"
             role="dialog"
@@ -340,23 +563,36 @@ export function App() {
             <p className="eyebrow">You are a</p>
             <h2 id="menu-title">{title.name}</h2>
             <p>
-              {leaves} leaves
-              {upcoming ? ` · ${upcoming.at - leaves} more to ${upcoming.name}` : ' · the highest title!'}
+              {leaves} leaves grown in the garden
+              {upcoming ? ` · ${upcoming.at - leaves} more to ${upcoming.name}` : finished ? ' · the highest title!' : ` · finish every grove to become ${FINAL_TITLE}`}
             </p>
             <div className="track" aria-hidden="true">
               <div className="fill" style={{ width: `${pct}%` }} />
             </div>
             <div className="switches">
               <Switch label="Sound" on={settings.sound} onClick={() => toggle('sound')} />
+              <Switch label="Garden sounds" on={settings.ambience} onClick={() => toggle('ambience')} />
               <Switch label="Vibration" on={settings.vibration} onClick={() => toggle('vibration')} />
               <Switch label="Reduce motion" on={settings.reduceMotion} onClick={() => toggle('reduceMotion')} />
               <Switch label="Show moves while playing" on={settings.showMoves} onClick={() => toggle('showMoves')} />
             </div>
-            <div className="controls">
-              <button onClick={copyLog}>{copied ? 'Copied!' : 'Copy tester log'}</button>
-              <button onClick={reset}>Reset progress</button>
-            </div>
-            <button className="primary wide" onClick={() => setMenu(false)}>
+            {tester && (
+              <div className="controls">
+                <button onClick={copyLog}>{copied ? 'Copied!' : 'Copy tester log'}</button>
+                <button onClick={jump}>Jump to level</button>
+                <button onClick={reset}>Reset progress</button>
+              </div>
+            )}
+            <button className="wide" onClick={() => openOverlay('howto')}>
+              How to play
+            </button>
+            <p className="small credits">
+              Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
+            </p>
+            <p className="small credits" onClick={tapVersion}>
+              Version 0.9 · Bobbles collects no data. Your progress stays on this phone.
+            </p>
+            <button className="primary wide" onClick={closeOverlay}>
               Close
             </button>
           </section>

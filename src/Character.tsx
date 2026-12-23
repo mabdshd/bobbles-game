@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { BALLOON, PARCEL, lookOf, type Feature } from './characters';
 
 export type Mood = 'calm' | 'worried' | 'curious' | 'hopeful' | 'joy' | 'held' | 'asleep';
@@ -12,39 +12,86 @@ interface Props {
   kind: Body;
   mood: Mood;
   revealed?: boolean;
-  ring?: 'selected' | 'hint' | null;
-  twin?: boolean;
+  ring?: 'selected' | 'hint' | 'swap' | null;
+  twin?: boolean | number;
+  badge?: boolean;
+  /** The smallest number badge allowed, so numbers stay readable on crowded levels. */
+  badgeMin?: number;
 }
 
-export function Character({ x, y, r, weight, kind, mood, revealed = false, ring = null, twin = false }: Props) {
+/** Mix a colour towards white (t > 0) or black (t < 0). */
+function shade(hex: string, t: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const target = t >= 0 ? 255 : 0;
+  const k = Math.min(1, Math.abs(t));
+  return (
+    '#' +
+    [16, 8, 0]
+      .map((s) => {
+        const v = (n >> s) & 255;
+        return Math.round(v + (target - v) * k).toString(16).padStart(2, '0');
+      })
+      .join('')
+  );
+}
+
+export function Character({ x, y, r, weight, kind, mood, revealed = false, ring = null, twin = false, badge = true, badgeMin = 0 }: Props) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const fill = `bb-${uid}`;
+  const gloss = `bg-${uid}`;
   const look = lookOf(weight);
   const parcel = kind === 'wrapped' && !revealed;
   const body = kind === 'balloon' ? BALLOON.body : parcel ? PARCEL.body : look.body;
   const ink = kind === 'balloon' ? BALLOON.ink : parcel ? PARCEL.ink : look.ink;
   const feature = kind === 'balloon' || parcel ? null : look.feature;
-  const br = Math.max(9, r * 0.4);
+  const br = Math.max(11, r * 0.42, badgeMin);
   const label = parcel ? '?' : kind === 'balloon' ? `↑${weight}` : String(weight);
   return (
     <g transform={`translate(${x} ${y})`} aria-hidden="true">
+      <defs>
+        <radialGradient id={fill} cx="0.36" cy="0.3" r="0.8">
+          <stop offset="0" stopColor={shade(body, 0.5)} />
+          <stop offset="0.45" stopColor={body} />
+          <stop offset="0.86" stopColor={shade(body, -0.22)} />
+          <stop offset="1" stopColor={shade(body, -0.1)} />
+        </radialGradient>
+        <radialGradient id={gloss}>
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <g className="breathe" style={{ animationDelay: (-weight * 0.45) + 's' }}>
       <g className={mood === 'joy' ? 'cheer' : undefined} style={{ animationDelay: `${weight * 70}ms` }}>
-        {ring && <circle r={r + 6} className={ring === 'hint' ? 'ring-hint' : 'ring-selected'} />}
+        {ring && <circle r={r + 6} className={ring === 'hint' ? 'ring-hint' : ring === 'swap' ? 'ring-swap' : 'ring-selected'} />}
         {feature === 'ears' && (
           <>
-            <circle cx={-r * 0.75} cy={-r * 0.7} r={r * 0.3} fill={body} />
-            <circle cx={r * 0.75} cy={-r * 0.7} r={r * 0.3} fill={body} />
+            <circle cx={-r * 0.75} cy={-r * 0.7} r={r * 0.3} fill={`url(#${fill})`} />
+            <circle cx={r * 0.75} cy={-r * 0.7} r={r * 0.3} fill={`url(#${fill})`} />
           </>
         )}
-        <circle r={r} fill={body} stroke={parcel ? PARCEL.edge : 'none'} strokeWidth={1} />
+        <circle r={r} fill={`url(#${fill})`} stroke={parcel ? PARCEL.edge : 'none'} strokeWidth={1} />
         {parcel && (
           <g stroke={PARCEL.ribbon} strokeWidth={r * 0.16}>
             <line x1={0} y1={-r} x2={0} y2={r} />
             <line x1={-r} y1={r * 0.08} x2={r} y2={r * 0.08} />
           </g>
         )}
+        <ellipse
+          cx={-r * 0.36}
+          cy={-r * 0.52}
+          rx={r * 0.36}
+          ry={r * 0.2}
+          fill={`url(#${gloss})`}
+          transform={`rotate(-30 ${-r * 0.36} ${-r * 0.52})`}
+        />
         {feature && <Extras feature={feature} r={r} ink={ink} />}
-        <Face mood={mood} r={r} ink={ink} />
-        {twin && <path d={heart(r * 0.72, -r * 0.82, r * 0.22)} fill="#E86A92" />}
-        <g className="badge">
+        <Face mood={mood} r={r} ink={ink} delay={weight * 0.7} />
+        {twin === 1 ? (
+          <Flower cx={r * 0.72} cy={-r * 0.82} s={r * 0.22} />
+        ) : twin !== false && twin !== undefined ? (
+          <path d={heart(r * 0.72, -r * 0.82, r * 0.22)} fill="#E86A92" />
+        ) : null}
+        <g className={badge ? 'badge' : 'badge hidden'}>
           <rect
             x={-br * (label.length > 1 ? 1.35 : 1)}
             y={r * 0.92 - br}
@@ -60,12 +107,26 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
           </text>
         </g>
       </g>
+      </g>
     </g>
   );
 }
 
 function heart(cx: number, cy: number, s: number): string {
   return `M${cx} ${cy + s * 0.9} C${cx - s * 1.6} ${cy - s * 0.2} ${cx - s * 0.6} ${cy - s * 1.3} ${cx} ${cy - s * 0.4} C${cx + s * 0.6} ${cy - s * 1.3} ${cx + s * 1.6} ${cy - s * 0.2} ${cx} ${cy + s * 0.9}Z`;
+}
+
+/** The second pair of twins wears a little flower instead of a heart. */
+function Flower({ cx, cy, s }: { cx: number; cy: number; s: number }) {
+  return (
+    <g>
+      {[0, 1, 2, 3, 4].map((k) => {
+        const a = (k * 2 * Math.PI) / 5 - Math.PI / 2;
+        return <circle key={k} cx={cx + Math.cos(a) * s * 0.7} cy={cy + Math.sin(a) * s * 0.7} r={s * 0.55} fill="#F2B33D" />;
+      })}
+      <circle cx={cx} cy={cy} r={s * 0.45} fill="#C46A1E" />
+    </g>
+  );
 }
 
 function Extras({ feature, r, ink }: { feature: Feature; r: number; ink: string }) {
@@ -86,7 +147,7 @@ function Extras({ feature, r, ink }: { feature: Feature; r: number; ink: string 
       );
     case 'blush':
       return (
-        <g fill="#E8908A">
+        <g fill="#E8706A" opacity={0.75}>
           {[-1, 1].map((s) => (
             <ellipse key={s} cx={s * r * 0.5} cy={r * 0.2} rx={r * 0.16} ry={r * 0.09} />
           ))}
@@ -139,14 +200,20 @@ function Extras({ feature, r, ink }: { feature: Feature; r: number; ink: string 
   }
 }
 
+/** Two dot eyes, each with a little white sparkle. */
 function dots(ex: number, ey: number, er: number, ink: string): ReactNode {
-  return [-1, 1].map((s) => <circle key={s} cx={s * ex} cy={ey} r={er} fill={ink} />);
+  return [-1, 1].map((s) => (
+    <g key={s}>
+      <circle cx={s * ex} cy={ey} r={er} fill={ink} />
+      <circle cx={s * ex - er * 0.35} cy={ey - er * 0.35} r={er * 0.38} fill="#FFFFFF" />
+    </g>
+  ));
 }
 
-function Face({ mood, r, ink }: { mood: Mood; r: number; ink: string }) {
+function Face({ mood, r, ink, delay = 0 }: { mood: Mood; r: number; ink: string; delay?: number }) {
   const ex = r * 0.33;
   const ey = -r * 0.15;
-  const er = Math.max(2, r * 0.1);
+  const er = Math.max(2, r * 0.115);
   const line = { stroke: ink, strokeWidth: Math.max(1.5, r * 0.07), strokeLinecap: 'round' as const, fill: 'none' };
   let eyes: ReactNode = null;
   let mouth: ReactNode = null;
@@ -191,7 +258,9 @@ function Face({ mood, r, ink }: { mood: Mood; r: number; ink: string }) {
   }
   return (
     <g>
-      {eyes}
+      <g className={mood === 'joy' || mood === 'asleep' ? undefined : 'eyes'} style={{ animationDelay: delay + 's' }}>
+        {eyes}
+      </g>
       {mouth}
       {extra}
     </g>

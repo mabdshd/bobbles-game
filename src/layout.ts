@@ -87,7 +87,7 @@ export function viewFor(p: Puzzle): View {
     maxY = Math.max(maxY, hp.y + stringLen(h) + 2 * MAX_R + BADGE);
     if (floats) minY = Math.min(minY, hp.y - stringLen(h) - 2 * MAX_R);
   }
-  const pad = 14;
+  const pad = 8;
   const top = minY - 80;
   const trayTop = maxY + 36;
   return { x: minX - pad, y: top, w: maxX - minX + 2 * pad, h: trayTop + TRAY_H - top, trayTop };
@@ -104,11 +104,11 @@ export function fitView(v: View, box: { w: number; h: number } | null, solved = 
   if (!solved) {
     const H = Math.max(v.h, v.w * aspect);
     const e = H - v.h;
-    return { x: v.x, y: v.y - e * 0.12, w: v.w, h: H, trayTop: v.trayTop + e * 0.88 };
+    return { x: v.x, y: v.y - e * 0.4, w: v.w, h: H, trayTop: v.trayTop + e * 0.6 };
   }
   const mobile = v.trayTop - 24 - v.y;
-  const H = Math.max(mobile / 0.5, v.w * aspect);
-  const spare = H * 0.5 - mobile;
+  const H = Math.max(mobile / 0.45, v.w * aspect);
+  const spare = H * 0.45 - mobile;
   return { x: v.x, y: v.y - spare * 0.5, w: v.w, h: H, trayTop: v.y + H + 200 };
 }
 

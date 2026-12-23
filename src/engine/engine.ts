@@ -80,7 +80,7 @@ export interface World {
 
 export const WAYS_CAP = 500;
 const MAX_ATTEMPTS = 600;
-const ENOUGH = 8;
+const ENOUGH = 12;
 
 export function pull(piece: Piece): number {
   return piece.kind === 'balloon' ? -piece.weight : piece.weight;
@@ -159,6 +159,23 @@ export function place(p: Puzzle, arr: Arrangement, item: number, hook: Hook): Ar
   if (other >= 0) next[other] = next[item];
   next[item] = hook;
   return next;
+}
+
+/** True if a saved arrangement could really happen: right length, only usable hooks, one Bobble per hook. */
+export function validArrangement(p: Puzzle, arr: unknown): arr is Arrangement {
+  if (!Array.isArray(arr) || arr.length !== p.pieces.length) return false;
+  const free = new Set(freeHooks(p).map((h) => hookKey(h)));
+  const used = new Set<string>();
+  for (const h of arr as unknown[]) {
+    if (h === null) continue;
+    if (typeof h !== 'object') return false;
+    const { beam, side, dist } = h as Partial<Hook>;
+    if (typeof beam !== 'number' || (side !== 1 && side !== -1) || typeof dist !== 'number') return false;
+    const k = hookKey({ beam, side, dist });
+    if (!free.has(k) || used.has(k)) return false;
+    used.add(k);
+  }
+  return true;
 }
 
 /** Take a piece back to the tray. */
@@ -345,6 +362,18 @@ function range(n: number): number[] {
   return Array.from({ length: n }, (_, i) => i + 1);
 }
 
+/** One Bobble for a hand-made level. */
+function bob(weight: number, extra: Partial<Piece> = {}): Piece {
+  return { kind: 'plain', weight, ...extra };
+}
+
+/** A hand-made teaching level. The solver counts its answers; the tests check that count by brute force. */
+function made(beams: BeamSpec[], pieces: Piece[], sleepers: Sleeper[] = []): Puzzle {
+  const p: Puzzle = { beams, pieces, sleepers, ways: 0, score: 0 };
+  const ways = solutions(p).length;
+  return { ...p, ways, score: scoreOf(p, ways) };
+}
+
 function fixed(beams: BeamSpec[], weights: number[], ways: number): Puzzle {
   const p: Puzzle = {
     beams,
@@ -356,12 +385,30 @@ function fixed(beams: BeamSpec[], weights: number[], ways: number): Puzzle {
   return { ...p, score: scoreOf(p, ways) };
 }
 
-/** Hand-made first levels. Each has exactly 2 answers (one is the mirror image). */
+/** Hand-made teaching levels, with their exact number of answers (mirror images count). */
 export const INTRO = {
+  /** Level 1: two of the same Bobble. Same weight, same distance. */
+  same: fixed([{ reach: 2 }], [3, 3], 4),
+  /** Level 2: a light one further out balances a heavy one. */
   distance: fixed([{ reach: 2 }], [2, 4], 2),
-  far: fixed([{ reach: 3 }], [1, 3], 2),
   three: fixed([{ reach: 3 }], [1, 2, 3], 2),
   branch: fixed([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [1, 2, 3], 2),
+  /** Hush Hollow 1: a sleepy 4 far out on the left. The 6 has one right hook. */
+  hush1: made([{ reach: 3 }], [bob(6)], [{ hook: { beam: 0, side: -1, dist: 3 }, weight: 4 }]),
+  /** Hush Hollow 2: a sleepy 6, balanced by a 3 and a 2. */
+  hush2: made([{ reach: 3 }], [bob(3), bob(2)], [{ hook: { beam: 0, side: -1, dist: 2 }, weight: 6 }]),
+  /** Breezy Heights 1: the balloon cancels the 4 from the same side. */
+  breezy1: made([{ reach: 3 }], [bob(4), bob(2, { kind: 'balloon' })]),
+  /** Breezy Heights 2: two Bobbles and a small balloon. */
+  breezy2: made([{ reach: 3 }], [bob(5), bob(3), bob(1, { kind: 'balloon' })]),
+  /** Postbird Perch 1: a 2 and a parcel (a 6). Watch the tilt. */
+  post1: made([{ reach: 3 }], [bob(2), bob(6, { kind: 'wrapped' })]),
+  /** Postbird Perch 2: a parcel (a 3) among a 4 and a 1. */
+  post2: made([{ reach: 3 }], [bob(4), bob(1), bob(3, { kind: 'wrapped' })]),
+  /** Blossom Bridge 1: twins 1 and 2 fit together only on the little branch. */
+  twins1: made([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [bob(1, { twin: 1 }), bob(2, { twin: 0 }), bob(3)]),
+  /** Blossom Bridge 2: twins 2 and 4, with a 3 and a 6. */
+  twins2: made([{ reach: 3 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [bob(2, { twin: 1 }), bob(4, { twin: 0 }), bob(3), bob(6)]),
 };
 
 const FALLBACK: Puzzle = { ...INTRO.three, score: -1 };
@@ -393,11 +440,8 @@ function candidate(t: Template, rand: () => number): Puzzle | null {
   return { beams, pieces, sleepers, ways: 0, score: 0 };
 }
 
-/**
- * Makes solvable, never-seen candidates, sorts them by difficulty and picks
- * one: percentile 0 = easiest found, 1 = hardest found. Null if none found.
- */
-export function generate(t: Template, rand: () => number, percentile: number, avoid?: Set<string>): Puzzle | null {
+/** Up to ENOUGH solvable, never-seen candidates from one template, each with its difficulty. */
+export function collect(t: Template, rand: () => number, avoid?: Set<string>): Puzzle[] {
   const found: Puzzle[] = [];
   const seen = new Set<string>();
   for (let attempt = 0; attempt < MAX_ATTEMPTS && found.length < ENOUGH; attempt++) {
@@ -410,6 +454,12 @@ export function generate(t: Template, rand: () => number, percentile: number, av
     if (!sols.length || sols.length >= WAYS_CAP) continue;
     found.push({ ...c, ways: sols.length, score: scoreOf(c, sols.length) });
   }
+  return found;
+}
+
+/** Picks one candidate by difficulty: percentile 0 = easiest found, 1 = hardest found. Null if none. */
+export function generate(t: Template, rand: () => number, percentile: number, avoid?: Set<string>): Puzzle | null {
+  const found = collect(t, rand, avoid);
   if (!found.length) return null;
   found.sort((a, b) => a.score - b.score);
   return found[Math.round(Math.max(0, Math.min(1, percentile)) * (found.length - 1))];
@@ -439,7 +489,7 @@ export const WORLDS: World[] = [
   {
     id: 'meadow',
     length: 20,
-    intro: [INTRO.distance, INTRO.far, INTRO.three],
+    intro: [INTRO.same, INTRO.distance, INTRO.three],
     templates: [T(ONE(3), 3), T(ONE(3), 4), T(ONE(4), 4), T(ONE(4), 5)],
   },
   {
@@ -451,19 +501,20 @@ export const WORLDS: World[] = [
   {
     id: 'sleepers',
     length: 25,
-    intro: [],
+    intro: [INTRO.hush1, INTRO.hush2],
     templates: [
       T(ONE(3), 3, { sleepers: 1 }),
       T(ONE(4), 4, { sleepers: 1 }),
       T(TWOS, 4, { sleepers: 1 }),
       T(TWOS, 4, { sleepers: 2 }),
+      T(TWOS, 5, { sleepers: 1 }),
       T(THREES, 5, { sleepers: 1 }),
     ],
   },
   {
     id: 'balloons',
     length: 30,
-    intro: [],
+    intro: [INTRO.breezy1, INTRO.breezy2],
     templates: [
       T(ONE(2), 2, { balloons: 1 }),
       T(ONE(3), 3, { balloons: 1 }),
@@ -476,33 +527,35 @@ export const WORLDS: World[] = [
   {
     id: 'wrapped',
     length: 30,
-    intro: [],
+    intro: [INTRO.post1, INTRO.post2],
     templates: [
       T(ONE(3), 3, { wrapped: 1 }),
       T(ONE(4), 4, { wrapped: 1 }),
       T(TWOS, 4, { wrapped: 1 }),
       T(TWOS, 4, { wrapped: 1, balloons: 1 }),
       T(THREES, 5, { wrapped: 1, sleepers: 1 }),
+      T(THREES, 6, { wrapped: 1 }),
     ],
   },
   {
     id: 'twins',
     length: 30,
-    intro: [],
+    intro: [INTRO.twins1, INTRO.twins2],
     templates: [
       T(TWOS, 3, { twins: 1 }),
       T(TWOS, 4, { twins: 1 }),
       T(TWOS, 5, { twins: 1 }),
+      T(THREES, 5, { twins: 1 }),
       T(THREES, 5, { twins: 1, balloons: 1 }),
       T(THREES, 6, { twins: 2 }),
     ],
   },
 ];
 
-/** Number of planned levels (160). Everything after is Endless Sky. */
+/** Number of planned levels (160). Everything after is Starlit Sky. */
 export const CAMPAIGN = WORLDS.reduce((sum, w) => sum + w.length, 0);
 
-/** Which world a level belongs to. world === WORLDS.length means Endless Sky. */
+/** Which world a level belongs to. world === WORLDS.length means Starlit Sky. */
 export function levelInfo(n: number): { world: number; index: number } {
   let k = n - 1;
   for (let w = 0; w < WORLDS.length; w++) {
@@ -513,41 +566,73 @@ export function levelInfo(n: number): { world: number; index: number } {
 }
 
 /**
- * Builds level n. Difficulty follows a sawtooth: the first levels of a world
- * are the easiest, every 5th level is a big one, the level after is a
- * breather and the last level of a world is the hardest. `avoid` holds
- * signatures that must not be repeated.
+ * The planned difficulty of each world, in bits: where it starts and where it
+ * ends before the finale. Each new idea starts below the previous world's end.
  */
-export function buildLevel(n: number, avoid?: Set<string>): Puzzle {
+const PLAN: { lo: number; hi: number }[] = [
+  { lo: 4, hi: 6.5 },
+  { lo: 7, hi: 13 },
+  { lo: 7, hi: 13.5 },
+  { lo: 6, hi: 14 },
+  { lo: 7, hi: 14.5 },
+  { lo: 8, hi: 15.5 },
+];
+const ENDLESS = { lo: 11, hi: 16 };
+
+/**
+ * The target difficulty of level n: a rising sawtooth. Every 5th level is a
+ * big one, the level after it is a breather, and each world ends with a finale.
+ */
+export function targetScore(n: number): number {
+  const { world, index } = levelInfo(n);
+  if (world >= WORLDS.length) {
+    const wave = [0, 0.8, 1.6, 2.4, 3.6][index % 5];
+    const drift = Math.min(1, index / 100) * (ENDLESS.hi - ENDLESS.lo - 3.6);
+    return ENDLESS.lo + drift + wave;
+  }
+  const w = WORLDS[world];
+  const { lo, hi } = PLAN[world];
+  const q = Math.max(0, index - w.intro.length) / Math.max(1, w.length - w.intro.length - 1);
+  const base = lo + (hi - lo) * q;
+  if (index === w.length - 1) return hi + 1.5;
+  if ((index + 1) % 5 === 0) return base + 1.5;
+  if (index > 0 && index % 5 === 0) return base - 1.5;
+  return base;
+}
+
+/**
+ * Builds level n: makes candidates from the shapes that suit this point in the
+ * world, then keeps the one closest to the target difficulty.
+ * `avoid` holds signatures that must not be repeated.
+ */
+export function buildLevel(n: number, avoid?: Set<string>, recent: number[] = []): Puzzle {
   const { world, index } = levelInfo(n);
   const rand = seeded(n * 7919 + 101);
+  const target = targetScore(n);
   let templates: Template[];
-  let start: number;
-  let percentile: number;
   if (world < WORLDS.length) {
     const w = WORLDS[world];
     if (index < w.intro.length) return w.intro[index];
     const last = w.templates.length - 1;
-    const step = index - w.intro.length;
-    const q = step / Math.max(1, w.length - w.intro.length - 1);
-    const finale = index === w.length - 1;
-    const meet = step < 2;
-    const big = !finale && (index + 1) % 5 === 0;
-    const breather = index > 0 && index % 5 === 0;
-    start = finale ? last : Math.round(q * last);
-    if (big && q >= 0.3) start = Math.min(last, start + 1);
-    if (breather) start = Math.max(0, start - 1);
-    percentile = finale ? 1 : meet ? 0 : big ? 0.85 : breather ? 0.1 : 0.25 + 0.5 * q;
-    templates = w.templates;
+    const q = (index - w.intro.length) / Math.max(1, w.length - w.intro.length - 1);
+    const top = index === w.length - 1 ? last : Math.min(last, Math.round(q * last) + 1);
+    templates = w.templates.slice(Math.max(0, top - 3), top + 1);
   } else {
-    templates = WORLDS.flatMap((w) => w.templates.slice(-2));
-    start = Math.floor(rand() * templates.length);
-    percentile = index % 5 === 4 ? 0.9 : 0.35 + 0.1 * (index % 5);
+    const pool = WORLDS.flatMap((w) => w.templates.slice(-2));
+    const s = Math.floor(rand() * pool.length);
+    templates = [pool[s], pool[(s + 3) % pool.length]];
   }
-  const ids = templates.map((_, i) => i);
-  const order = [start, ...ids.filter((i) => i > start), ...ids.filter((i) => i < start).reverse()];
-  for (const t of order) {
-    const p = generate(templates[t], rand, percentile, avoid);
+  // Closest to the target, preferring a difficulty different from the last few levels.
+  const cost = (p: Puzzle) => Math.abs(p.score - target) + 0.9 * recent.filter((x) => x === p.score).length;
+  let best: Puzzle | null = null;
+  for (const t of templates) {
+    for (const p of collect(t, rand, avoid)) {
+      if (!best || cost(p) < cost(best)) best = p;
+    }
+  }
+  if (best) return best;
+  for (const t of world < WORLDS.length ? WORLDS[world].templates : templates) {
+    const p = generate(t, rand, 0.5, avoid);
     if (p) return p;
   }
   return FALLBACK;
@@ -557,10 +642,13 @@ export function buildLevel(n: number, avoid?: Set<string>): Puzzle {
 export function buildCampaign(): Puzzle[] {
   const used = new Set<string>();
   const out: Puzzle[] = [];
+  const recent: number[] = [];
   for (let n = 1; n <= CAMPAIGN; n++) {
-    const p = buildLevel(n, used);
+    const p = buildLevel(n, used, recent);
     used.add(signature(p));
     out.push(p);
+    recent.push(p.score);
+    if (recent.length > 3) recent.shift();
   }
   return out;
 }
@@ -568,10 +656,10 @@ export function buildCampaign(): Puzzle[] {
 const levelCache = new Map<number, Puzzle>();
 
 /** Builds (and remembers) any level. The app uses the saved list for 1–160. */
-export function makeLevel(n: number): Puzzle {
+export function makeLevel(n: number, avoid?: Set<string>): Puzzle {
   let p = levelCache.get(n);
   if (!p) {
-    p = buildLevel(n);
+    p = buildLevel(n, avoid);
     levelCache.set(n, p);
   }
   return p;

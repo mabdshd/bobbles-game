@@ -1,4 +1,5 @@
 /** Saving progress, settings, leaves, titles and the tester log (all on this phone only). */
+import type { Arrangement } from './engine/engine';
 
 export interface LevelRecord {
   leaves: number;
@@ -16,13 +17,17 @@ export interface Settings {
   vibration: boolean;
   reduceMotion: boolean;
   showMoves: boolean;
+  ambience: boolean;
+  /** The Balance guide (numbers on each branch). */
+  guide: boolean;
 }
 
 const SAVE_KEY = 'bobbles.save';
 const SETTINGS_KEY = 'bobbles.settings';
 const LOG_KEY = 'bobbles.log';
+const UNFINISHED_KEY = 'bobbles.unfinished';
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, vibration: true, reduceMotion: false, showMoves: false };
+export const DEFAULT_SETTINGS: Settings = { sound: true, vibration: true, reduceMotion: false, showMoves: false, ambience: true, guide: false };
 
 function readJson(key: string): unknown {
   try {
@@ -40,10 +45,22 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
+/** Loads progress, keeping only records that make sense, so a damaged save never wipes everything. */
 export function loadSave(): Save {
-  const v = readJson(SAVE_KEY) as Save | null;
-  if (v && typeof v.reached === 'number' && v.levels && typeof v.levels === 'object' && Array.isArray(v.seen)) return v;
-  return { reached: 1, levels: {}, seen: [] };
+  const v = readJson(SAVE_KEY) as Partial<Save> | null;
+  if (!v || typeof v !== 'object') return { reached: 1, levels: {}, seen: [] };
+  const levels: Record<string, LevelRecord> = {};
+  if (v.levels && typeof v.levels === 'object') {
+    for (const [k, r] of Object.entries(v.levels)) {
+      const n = Number(k);
+      if (Number.isInteger(n) && n >= 1 && r && typeof r.leaves === 'number' && r.leaves >= 1 && r.leaves <= 3) {
+        levels[k] = { leaves: Math.round(r.leaves), bestMoves: typeof r.bestMoves === 'number' ? r.bestMoves : null };
+      }
+    }
+  }
+  const reached = typeof v.reached === 'number' && Number.isFinite(v.reached) ? Math.max(1, Math.floor(v.reached)) : 1;
+  const seen = Array.isArray(v.seen) ? v.seen.filter((x): x is string => typeof x === 'string') : [];
+  return { reached, levels, seen };
 }
 
 export function storeSave(s: Save): void {
@@ -59,12 +76,40 @@ export function storeSettings(s: Settings): void {
   writeJson(SETTINGS_KEY, s);
 }
 
-/** Moves allowed for a golden leaf: one per friend, plus a little room on big levels. */
+/** The latest level the player left unfinished. Only one is kept, so storage never fills up. */
+export interface Unfinished {
+  level: number;
+  arr: Arrangement;
+  moves: number;
+  hints: number;
+}
+
+export function loadUnfinished(): Unfinished | null {
+  const v = readJson(UNFINISHED_KEY) as Partial<Unfinished> | null;
+  if (v && typeof v.level === 'number' && Array.isArray(v.arr) && typeof v.moves === 'number' && typeof v.hints === 'number') {
+    return v as Unfinished;
+  }
+  return null;
+}
+
+export function storeUnfinished(u: Unfinished | null): void {
+  if (u) {
+    writeJson(UNFINISHED_KEY, u);
+    return;
+  }
+  try {
+    localStorage.removeItem(UNFINISHED_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** Moves allowed for a blossom: one per Bobble, plus a little room on big levels. */
 export function goldenMoves(friends: number): number {
   return friends + (friends >= 7 ? 2 : friends >= 5 ? 1 : 0);
 }
 
-/** 1 leaf: solved. 2: no "Show me". 3 (golden): no help and no wasted moves. */
+/** 1 leaf: solved. 2 leaves: no hint. 3 (a blossom): no hint, and each Bobble hung about once. */
 export function leavesFor(helped: boolean, moves: number, friends: number): number {
   if (helped) return 1;
   return moves <= goldenMoves(friends) ? 3 : 2;
@@ -74,31 +119,42 @@ export function totalLeaves(s: Save): number {
   return Object.values(s.levels).reduce((sum, r) => sum + r.leaves, 0);
 }
 
+/** True when every campaign level has been solved (the story's end). */
+export function finishedAll(s: Save, campaign: number): boolean {
+  for (let n = 1; n <= campaign; n++) if (!s.levels[n]) return false;
+  return true;
+}
+
 export interface Title {
   name: string;
   at: number;
 }
 
 export const TITLES: Title[] = [
-  { name: 'New Friend', at: 0 },
-  { name: 'Little Swinger', at: 10 },
-  { name: 'Happy Hanger', at: 30 },
-  { name: 'Smart Balancer', at: 60 },
-  { name: 'Cloud Hopper', at: 100 },
-  { name: 'Star Swinger', at: 150 },
-  { name: 'Sky Builder', at: 210 },
-  { name: 'Balance Hero', at: 280 },
-  { name: 'Bobble Champion', at: 360 },
-  { name: 'Bobble Legend', at: 450 },
+  { name: 'Seedling', at: 0 },
+  { name: 'Sprout', at: 10 },
+  { name: 'Little Gardener', at: 30 },
+  { name: 'Branch Tender', at: 60 },
+  { name: 'Chime Listener', at: 100 },
+  { name: 'Grove Keeper', at: 150 },
+  { name: 'Wind Whisperer', at: 210 },
+  { name: 'Bloom Keeper', at: 280 },
+  { name: 'Sky Gardener', at: 360 },
 ];
 
-export function titleFor(leaves: number): Title {
+/** The story's last title: earned by finishing all six groves, not by collecting leaves. */
+export const FINAL_TITLE = 'Keeper of the Hanging Garden';
+
+export function titleFor(leaves: number, finished = false): Title {
+  if (finished) return { name: FINAL_TITLE, at: leaves };
   let t = TITLES[0];
   for (const x of TITLES) if (leaves >= x.at) t = x;
   return t;
 }
 
-export function nextTitle(leaves: number): Title | null {
+/** The next leaf title, or null when only the final title (finish every grove) is left. */
+export function nextTitle(leaves: number, finished = false): Title | null {
+  if (finished) return null;
   return TITLES.find((x) => x.at > leaves) ?? null;
 }
 
@@ -130,6 +186,7 @@ export function resetAll(): void {
   try {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(LOG_KEY);
+    localStorage.removeItem(UNFINISHED_KEY);
   } catch {
     // ignore
   }

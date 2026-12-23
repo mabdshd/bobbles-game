@@ -1,266 +1,367 @@
 import { useEffect, type KeyboardEvent } from 'react';
 import { CAMPAIGN, WORLDS } from './engine/engine';
-import { lookOf } from './characters';
 import { LEVELS } from './levels';
 import type { LevelRecord, Save } from './progress';
 
-const NAMES = ['Meadow', 'Branches', 'Sleepers', 'Balloons', 'Parcels', 'Twins'];
-const W = 360;
-const CX = W / 2;
-const GAP = 30;
-const TIER = 64;
-const R = 12.5;
-const REACH = 168;
-const GROUND = 100;
-const CROWN = 170;
-const SPACE = 24;
+/** The six groves of the Hanging Garden, from the bottom (dawn) to the top (sunset). */
+export const WORLD_TITLES = ['Dewdrop Meadow', 'Willow Boughs', 'Hush Hollow', 'Breezy Heights', 'Postbird Perch', 'Blossom Bridge'];
 
-/** Branches curve gently upwards towards their tips. */
-function limbDy(x: number): number {
-  const t = Math.min(1, Math.abs(x - CX) / REACH);
-  return -16 * t * t;
+export type TimeOfDay = 'morning' | 'day' | 'evening' | 'night';
+
+/** The sky follows the phone's clock. */
+export function timeOfDay(d = new Date()): TimeOfDay {
+  const h = d.getHours();
+  if (h >= 5 && h < 11) return 'morning';
+  if (h >= 11 && h < 17) return 'day';
+  if (h >= 17 && h < 20) return 'evening';
+  return 'night';
 }
 
-function limbPath(reach: number): string {
-  const pts: string[] = [];
-  for (let x = CX - reach; x <= CX + reach + 0.1; x += 8) pts.push(`${x.toFixed(1)} ${limbDy(x).toFixed(1)}`);
-  return `M${pts.join(' L')}`;
-}
-
-/** Strand positions, leaving room for the trunk in the middle. */
-function strandXs(s: number): number[] {
-  const left = Math.ceil(s / 2);
-  const right = s - left;
-  const xs: number[] = [];
-  for (let k = left - 1; k >= 0; k--) xs.push(CX - 28 - k * GAP);
-  for (let k = 0; k < right; k++) xs.push(CX + 28 + k * GAP);
-  return xs;
-}
-
-/** Each solved level takes the colour of its heaviest friend. */
-function lookForLevel(n: number) {
+/** The heaviest Bobble of a level decides which character represents it. */
+export function heaviest(n: number): number {
   const p = LEVELS[n - 1];
-  const weights = p ? p.pieces.filter((x) => x.kind !== 'balloon').map((x) => x.weight) : [];
-  return lookOf(weights.length ? Math.max(...weights) : 5);
+  const ws = p ? p.pieces.filter((x) => x.kind !== 'balloon').map((x) => x.weight) : [];
+  return ws.length ? Math.max(...ws) : 5;
 }
 
-interface Part {
-  wi: number;
-  start: number;
-  len: number;
-  open: boolean;
-  rows: number;
-  above: number;
-  below: number;
-  limbY: number;
+const SKIES: Record<TimeOfDay, [string, string]> = {
+  morning: ['#F8DFC8', '#EEF5EC'],
+  day: ['#BFE0F5', '#EEF7EE'],
+  evening: ['#F2C3A0', '#F7E5D3'],
+  night: ['#26304F', '#4C5880'],
+};
+
+const ART = '/art/fluent/';
+const A = {
+  rock: 'rock_3d.png',
+  seed: 'seedling_3d.png',
+  herb: 'herb_3d.png',
+  tulip: 'tulip_3d.png',
+  flower: 'blossom_3d.png',
+  pink: 'cherry_blossom_3d.png',
+  tree: 'deciduous_tree_color.svg',
+  bee: 'honeybee_3d.png',
+  leaf: 'leaf_fluttering_in_wind_3d.png',
+  drop: 'droplet_3d.png',
+  cloud: 'cloud_3d.png',
+  sun: 'sun_3d.png',
+};
+
+const STARS = [[8, 12], [22, 30], [40, 8], [62, 22], [80, 10], [90, 34], [14, 50], [70, 46], [34, 62], [86, 70]];
+
+/** x = centre in % of the grove, y = height above the grass in px, w = width in px. */
+export interface Item {
+  src: string;
+  x: number;
+  w: number;
+  y?: number;
+  z?: number;
+  cls?: string;
+  delay?: number;
+}
+
+/** 0 bare, 1 sprouts, 2 young plants, 3 a tree, 4 full bloom with its resident. */
+function untilGrowth(solved: number, len: number): number {
+  const steps = [1, Math.ceil(len * 0.3), Math.ceil(len * 0.6), len];
+  const next = steps.find((s) => s > solved);
+  return next === undefined ? 0 : next - solved;
+}
+
+/** The one goal players see: how many more levels until this grove grows. */
+export function growthText(solved: number, len: number): string {
+  const left = untilGrowth(solved, len);
+  if (left === 0) return 'In full bloom';
+  return left === 1 ? 'Grows after 1 more level' : 'Grows after ' + left + ' more levels';
+}
+
+export function stageOf(solved: number, len: number): number {
+  if (solved >= len) return 4;
+  const f = solved / len;
+  if (f >= 0.6) return 3;
+  if (f >= 0.3) return 2;
+  return solved > 0 ? 1 : 0;
+}
+
+interface Kit {
+  small: string;
+  mid: [string, string];
+  tree: string;
+  tint?: string;
+  flower: string;
+  crown?: string;
+  ground: string;
+  residents: Item[];
+}
+
+/** Each grove's own plants, and who moves in when it reaches 100%. */
+const KITS: Kit[] = [
+  {
+    small: A.seed, mid: [A.herb, A.tulip], tree: A.tree, flower: A.flower, crown: A.pink, ground: A.pink,
+    residents: [{ src: A.bee, x: 78, w: 30, y: 84, z: 4, cls: 'buzz' }],
+  },
+  {
+    small: A.seed, mid: ['four_leaf_clover_3d.png', A.herb], tree: A.tree, flower: A.herb, ground: 'four_leaf_clover_3d.png',
+    residents: [
+      { src: 'bird_3d.png', x: 64, w: 30, y: 112, z: 4, cls: 'hop' },
+      { src: 'bird_3d.png', x: 22, w: 22, y: 30, z: 4, cls: 'hop' },
+    ],
+  },
+  {
+    small: 'mushroom_3d.png', mid: ['mushroom_3d.png', A.herb], tree: 'evergreen_tree_color.svg', flower: 'mushroom_3d.png', ground: 'mushroom_3d.png',
+    residents: [{ src: 'owl_3d.png', x: 52, w: 34, y: 64, z: 4, cls: 'doze' }],
+  },
+  {
+    small: A.seed, mid: ['sunflower_3d.png', A.tulip], tree: A.tree, flower: 'sunflower_3d.png', ground: 'sunflower_3d.png',
+    residents: [
+      { src: 'rainbow_3d.png', x: 30, w: 100, y: 4, z: 0 },
+      { src: 'balloon_3d.png', x: 84, w: 26, y: 96, z: 4, cls: 'float' },
+      { src: 'kite_3d.png', x: 16, w: 28, y: 120, z: 4, cls: 'float' },
+    ],
+  },
+  {
+    small: A.seed, mid: ['maple_leaf_3d.png', 'mushroom_3d.png'], tree: A.tree, tint: 'tint-autumn', flower: 'fallen_leaf_3d.png',
+    crown: 'maple_leaf_3d.png', ground: 'fallen_leaf_3d.png',
+    residents: [
+      { src: 'nest_with_eggs_3d.png', x: 58, w: 34, y: 84, z: 4 },
+      { src: 'hatching_chick_3d.png', x: 84, w: 26, y: 2, z: 4, cls: 'hop' },
+    ],
+  },
+  {
+    small: A.seed, mid: ['hibiscus_3d.png', 'rose_3d.png'], tree: A.tree, tint: 'tint-pink', flower: 'hibiscus_3d.png', crown: A.pink, ground: A.pink,
+    residents: [
+      { src: 'butterfly_3d.png', x: 76, w: 28, y: 96, z: 4, cls: 'flutter' },
+      { src: 'butterfly_3d.png', x: 24, w: 22, y: 70, z: 4, cls: 'flutter' },
+    ],
+  },
+];
+
+export function plantsFor(stage: number, blooms: number, world = 0): Item[] {
+  const k = KITS[Math.max(0, Math.min(KITS.length - 1, world))];
+  if (stage < 0) return [{ src: A.rock, x: 50, w: 30 }];
+  let items: Item[];
+  if (stage === 0) {
+    items = [
+      { src: A.rock, x: 24, w: 28 },
+      { src: k.small, x: 46, w: 32 },
+      { src: k.small, x: 66, w: 24 },
+    ];
+  } else if (stage === 1) {
+    items = [
+      { src: A.rock, x: 20, w: 28 },
+      { src: k.small, x: 42, w: 36 },
+      { src: k.small, x: 63, w: 28 },
+      { src: A.drop, x: 78, w: 16, y: 46, cls: 'float' },
+    ];
+  } else if (stage === 2) {
+    items = [
+      { src: A.rock, x: 13, w: 26 },
+      { src: k.mid[0], x: 30, w: 44, cls: 'sway' },
+      { src: k.mid[1], x: 50, w: 36, cls: 'sway' },
+      { src: k.small, x: 67, w: 30 },
+      { src: k.mid[1], x: 83, w: 30, cls: 'sway' },
+    ];
+  } else {
+    items = [
+      { src: k.tree, x: 50, w: 120, z: 1, delay: 0, cls: 'sway slow' + (k.tint ? ' ' + k.tint : '') },
+      ...(k.tint ? [{ src: k.tree, x: 50, w: 120, z: 1, delay: 0, cls: 'sway slow trunk' }] : []),
+      { src: k.mid[0], x: 17, w: 38, z: 2, cls: 'sway' },
+      { src: k.mid[1], x: 30, w: 30, z: 2, cls: 'sway' },
+      { src: k.mid[1], x: 75, w: 32, z: 2, cls: 'sway' },
+      { src: k.flower, x: 87, w: 26, z: 2 },
+      { src: A.leaf, x: 72, w: 22, y: 100, z: 3, cls: 'drift' },
+    ];
+  }
+  if (stage === 4) {
+    if (k.crown) {
+      items.push(
+        { src: k.crown, x: 40, w: 22, y: 72, z: 2 },
+        { src: k.crown, x: 60, w: 20, y: 92, z: 2 },
+        { src: k.crown, x: 50, w: 18, y: 108, z: 2 },
+        { src: k.crown, x: 63, w: 18, y: 62, z: 2 },
+      );
+    }
+    items.push(...k.residents);
+  }
+  const spots = [9, 24, 62, 92, 40];
+  for (let i = 0; i < blooms; i++) items.push({ src: k.ground, x: spots[i], w: 16, y: 2, z: 3 });
+  return items;
+}
+
+export function Plants({ items, className = '', scale = 1.4 }: { items: Item[]; className?: string; scale?: number }) {
+  return (
+    <div className={`plants ${className}`}>
+      {items.map((it, k) => (
+        <img
+          key={k}
+          className={`plant ${it.cls ?? ''}`}
+          src={ART + it.src}
+          alt=""
+          draggable={false}
+          style={{
+            left: `${it.x}%`,
+            bottom: (it.y ?? 0) * scale,
+            width: it.w * scale,
+            marginLeft: (-it.w * scale) / 2,
+            zIndex: it.z ?? 1,
+            animationDelay: (it.delay ?? (k * 0.37) % 2) + 's',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function Island() {
+  return (
+    <div className="island">
+      <div className="island-top" />
+      <div className="island-earth" />
+    </div>
+  );
 }
 
 interface Props {
+  tod: TimeOfDay;
   save: Save;
+  onBranch: (world: number) => void;
+  onLocked: (start: number) => void;
   onOpen: (n: number) => void;
 }
 
-export function Home({ save, onOpen }: Props) {
+/** Add ?preview to the address to see every growth stage at once. */
+const PREVIEW = [4, 3, 2, 1, 0, -1];
+
+export function Home({ tod, save, onBranch, onLocked, onOpen }: Props) {
+  const [top, bottom] = SKIES[tod];
+  const night = tod === 'night';
+  const preview = new URLSearchParams(window.location.search).has('preview');
+  const bloomAll = new URLSearchParams(window.location.search).get('preview') === 'bloom';
+
+  let first = 1;
+  const groves = WORLDS.map((w, wi) => {
+    const start = first;
+    first += w.length;
+    let solved = 0;
+    let golden = 0;
+    for (let n = start; n < start + w.length; n++) {
+      const rec = save.levels[n] as LevelRecord | undefined;
+      if (rec) {
+        solved++;
+        if (rec.leaves >= 3) golden++;
+      }
+    }
+    let open = start <= save.reached;
+    let current = save.reached >= start && save.reached < start + w.length;
+    let stage = open ? stageOf(solved, w.length) : -1;
+    if (preview) {
+      stage = bloomAll ? 4 : PREVIEW[wi];
+      open = stage >= 0;
+      current = wi === 3;
+      solved = stage < 0 ? 0 : Math.round(w.length * [0, 0.2, 0.45, 0.75, 1][stage]);
+      golden = stage === 4 ? Math.round(w.length * 0.6) : 0;
+    }
+    const blooms = golden > 0 ? Math.max(1, Math.min(5, Math.round((golden / w.length) * 5))) : 0;
+    return { wi, start, len: w.length, solved, golden, open, current, stage, blooms };
+  });
+  const allBloom = groves.every((g) => g.stage === 4);
+  const endlessOpen = save.reached > CAMPAIGN;
+
   useEffect(() => {
-    document.getElementById('bobble-current')?.scrollIntoView({ block: 'center' });
+    const el = document.getElementById('grove-current');
+    if (el) el.scrollIntoView({ block: 'center' });
+    else {
+      const box = document.querySelector('.garden-scroll');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
   }, []);
 
-  const keys = (n: number) => (e: KeyboardEvent) => {
+  const keys = (fn: () => void) => (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      onOpen(n);
+      fn();
     }
   };
 
-  // Lay the worlds out from the ground upwards.
-  const parts: Part[] = [];
-  let start = 1;
-  WORLDS.forEach((w, wi) => {
-    const open = start <= save.reached;
-    const rows = Math.ceil(w.length / 10);
-    const below = open ? 22 + R + (rows - 1) * TIER + 10 + R + 28 : 26;
-    parts.push({ wi, start, len: w.length, open, rows, above: open ? 70 : 50, below, limbY: 0 });
-    start += w.length;
-  });
-  const height = GROUND + CROWN + parts.reduce((sum, p) => sum + p.above + p.below + SPACE, 0);
-  let cursor = height - GROUND;
-  for (const p of parts) {
-    p.limbY = cursor - p.below;
-    cursor = p.limbY - p.above - SPACE;
+  const summitItems: Item[] = [{ src: A.tree, x: 50, w: 170, z: 1, cls: 'sway slow' }];
+  if (allBloom) {
+    summitItems.push(
+      { src: A.pink, x: 38, w: 22, y: 110, z: 2 },
+      { src: A.pink, x: 60, w: 22, y: 140, z: 2 },
+      { src: A.pink, x: 50, w: 20, y: 160, z: 2 },
+      { src: A.pink, x: 66, w: 20, y: 100, z: 2 },
+      { src: A.pink, x: 44, w: 18, y: 138, z: 2 },
+      { src: A.bee, x: 82, w: 30, y: 120, z: 4, cls: 'buzz' },
+      { src: A.tulip, x: 18, w: 32, z: 2, cls: 'sway' },
+      { src: A.flower, x: 84, w: 26, z: 2 },
+      { src: 'glowing_star_3d.png', x: 14, w: 22, y: 150, z: 3, cls: 'float' },
+      { src: 'glowing_star_3d.png', x: 88, w: 18, y: 175, z: 3, cls: 'float' },
+    );
   }
-  const crownY = cursor - 50;
-  const groundY = height - GROUND + 14;
-  const endlessOpen = save.reached > CAMPAIGN;
-  let shownLockHint = false;
+  const playEndless = () => onOpen(save.reached);
 
   return (
-    <div className="home">
-      <svg className="giant" viewBox={`0 0 ${W} ${height}`} role="group" aria-label="The Great Tree">
-        <rect x={0} y={0} width={W} height={height} fill="#EEF4EC" />
-        <g fill="#FFFFFF" opacity={0.9}>
-          <ellipse cx={70} cy={40} rx={40} ry={12} />
-          <ellipse cx={290} cy={70} rx={46} ry={13} />
-        </g>
-        <path className="trunk" d={`M${CX - 16} ${groundY + 10} L${CX - 7} ${crownY} L${CX + 7} ${crownY} L${CX + 16} ${groundY + 10} Z`} />
-        <path
-          d={`M0 ${groundY} Q${W * 0.25} ${groundY - 16} ${W / 2} ${groundY} T${W} ${groundY} L${W} ${height} L0 ${height} Z`}
-          fill="#9CC9A2"
-        />
-        <g className="root">
-          <path d={`M${CX - 14} ${groundY + 6} q-20 10 -40 8`} />
-          <path d={`M${CX + 14} ${groundY + 6} q20 10 40 8`} />
-        </g>
+    <div className={`garden tod-${tod}`} style={{ background: `linear-gradient(${top}, ${bottom})` }}>
+      {!night && <img className="garden-sun" src={ART + A.sun} alt="" draggable={false} />}
+      {night &&
+        STARS.map(([x, y], k) => (
+          <span key={k} className="garden-star" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k * 0.4}s` }} />
+        ))}
+      <div className="garden-scroll">
+        <div className="garden-col">
+          <div
+            className="grove summit"
+            role={endlessOpen ? 'button' : undefined}
+            tabIndex={endlessOpen ? 0 : undefined}
+            aria-label={endlessOpen ? 'The Old Tree. Starlit Sky, play' : 'The Old Tree, asleep until every grove blooms'}
+            onClick={endlessOpen ? playEndless : undefined}
+            onKeyDown={endlessOpen ? keys(playEndless) : undefined}
+          >
+            <div className="grove-swing">
+              <span className="vine left" />
+              <span className="vine right" />
+              <Plants items={summitItems} className={allBloom ? 'tall' : 'tall sleepy'} scale={1.25} />
+              <Island />
+              <div className="grove-label">
+                <b>The Old Tree</b>
+                <small>{allBloom ? (endlessOpen ? 'Starlit Sky · Play' : 'In full bloom') : 'Asleep until every grove blooms'}</small>
+              </div>
+            </div>
+          </div>
 
-        {parts.map((p) => {
-          let earned = 0;
-          let golden = 0;
-          for (let n = p.start; n < p.start + p.len; n++) {
-            const rec = save.levels[n] as LevelRecord | undefined;
-            earned += rec?.leaves ?? 0;
-            if (rec?.leaves === 3) golden++;
-          }
-          const label = p.open
-            ? `${NAMES[p.wi]} · ${earned}/${p.len * 3} leaves`
-            : !shownLockHint
-              ? `A new friend is waiting… (after level ${p.start - 1})`
-              : 'A new friend is waiting…';
-          if (!p.open) shownLockHint = true;
-
-          if (!p.open) {
+          {[...groves].reverse().map((g) => {
+            const act = () => (g.open ? onBranch(g.wi) : onLocked(g.start));
+            const name = WORLD_TITLES[g.wi];
             return (
-              <g key={p.wi} transform={`translate(0 ${p.limbY})`}>
-                <path className="limb locked" d={limbPath(120)} />
-                <text className="world-name locked" x={CX} y={-24} textAnchor="middle">
-                  {label}
-                </text>
-              </g>
-            );
-          }
-
-          const clusters = Math.min(12, Math.max(p.wi === 0 ? 2 : 0, Math.ceil((earned / (p.len * 3)) * 12)));
-          const strands = Math.ceil(p.len / p.rows);
-          const xs = strandXs(strands);
-          const items = Array.from({ length: p.len }, (_, k) => {
-            const col = Math.floor(k / p.rows);
-            const row = k % p.rows;
-            return { n: p.start + k, col, x: xs[col], cy: 22 + R + row * TIER + (col % 2) * 10 };
-          });
-          const ends = new Map<number, { x: number; y: number }>();
-          for (const it of items) ends.set(it.col, { x: it.x, y: it.cy - R });
-
-          return (
-            <g key={p.wi} transform={`translate(0 ${p.limbY})`}>
-              {[...ends.values()].map((e, k) => (
-                <line key={k} className="string" x1={e.x} y1={limbDy(e.x)} x2={e.x} y2={e.y} />
-              ))}
-              <path className="limb" d={limbPath(REACH)} />
-              {Array.from({ length: clusters }, (_, k) => {
-                const side = k % 2 === 0 ? -1 : 1;
-                const x = CX + side * (34 + Math.floor(k / 2) * 24);
-                const y = limbDy(x) - 7;
-                return (
-                  <g key={k}>
-                    <circle cx={x - 7} cy={y + 2} r={9} fill="#7FB07F" />
-                    <circle cx={x + 6} cy={y + 1} r={10} fill="#9CC9A2" />
-                    <circle cx={x} cy={y - 6} r={11} fill="#8DBE8A" />
-                    {k < golden && (
-                      <ellipse cx={x + 4} cy={y - 13} rx={5} ry={2.6} fill="#E2B33C" transform={`rotate(-30 ${x + 4} ${y - 13})`} />
-                    )}
-                  </g>
-                );
-              })}
-              <text className="world-name" x={CX} y={-50} textAnchor="middle">
-                {label}
-              </text>
-              {items.map(({ n, x, cy }) => {
-                const rec = save.levels[n] as LevelRecord | undefined;
-                const current = n === save.reached;
-                const unlocked = n <= save.reached;
-                const look = lookForLevel(n);
-                const name = `Level ${n}${rec ? `, ${rec.leaves} of 3 leaves` : current ? ', play next' : ', locked'}`;
-                return (
-                  <g
-                    key={n}
-                    id={current ? 'bobble-current' : undefined}
-                    className={`bobble${current ? ' current' : ''}`}
-                    role={unlocked ? 'button' : undefined}
-                    tabIndex={unlocked ? 0 : undefined}
-                    aria-label={name}
-                    onClick={unlocked ? () => onOpen(n) : undefined}
-                    onKeyDown={unlocked ? keys(n) : undefined}
-                  >
-                    <circle className="hit" cx={x} cy={cy} r={R + 4} />
-                    {current && <circle className="pulse" cx={x} cy={cy} r={R + 6} />}
-                    <circle
-                      cx={x}
-                      cy={cy}
-                      r={R}
-                      fill={rec ? look.body : current ? '#fffdf8' : '#e4dacb'}
-                      stroke={current ? '#d9822b' : 'none'}
-                      strokeWidth={2.5}
-                    />
-                    {rec ? (
-                      <>
-                        <circle cx={x - 4.5} cy={cy - 2} r={1.7} fill={look.ink} />
-                        <circle cx={x + 4.5} cy={cy - 2} r={1.7} fill={look.ink} />
-                        <path
-                          d={`M${x - 4.5} ${cy + 3} Q${x} ${cy + 7} ${x + 4.5} ${cy + 3}`}
-                          fill="none"
-                          stroke={look.ink}
-                          strokeWidth={1.4}
-                          strokeLinecap="round"
-                        />
-                        <text className="bob-label" x={x} y={cy + R + 11} textAnchor="middle">
-                          {n}
-                        </text>
-                        {[0, 1, 2].map((k) => (
-                          <circle
-                            key={k}
-                            cx={x + (k - 1) * 7}
-                            cy={cy + R + 20}
-                            r={2.4}
-                            fill={k < rec.leaves ? (k === 2 ? '#e2b33c' : '#7fb07f') : '#d8cdbd'}
-                          />
-                        ))}
-                      </>
+              <div
+                key={g.wi}
+                id={g.current ? 'grove-current' : undefined}
+                className={`grove ${g.wi % 2 ? 'l' : 'r'}${g.open ? '' : ' locked'}${g.current ? ' current' : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-label={g.open ? `${name}, ${g.solved} of ${g.len} solved` : `${name}, wakes at level ${g.start}`}
+                onClick={act}
+                onKeyDown={keys(act)}
+              >
+                <img className={`grove-cloud ${g.wi % 2 ? 'r' : 'l'}`} src={ART + A.cloud} alt="" draggable={false} />
+                <div className="grove-swing" style={{ animationDelay: `${-g.wi * 1.3}s` }}>
+                  <span className="vine left" />
+                  <span className="vine right" />
+                  <Plants items={plantsFor(g.stage, g.blooms, g.wi)} className={g.stage <= 2 ? 'short' : ''} />
+                  <Island />
+                  <div className="grove-label">
+                    <b>{name}</b>
+                    {g.open ? (
+                      <small>{growthText(g.solved, g.len)}</small>
                     ) : (
-                      <text className="bob-num" x={x} y={cy} textAnchor="middle" dominantBaseline="central">
-                        {n}
-                      </text>
+                      <small>Wakes at level {g.start}</small>
                     )}
-                  </g>
-                );
-              })}
-            </g>
-          );
-        })}
-
-        <g transform={`translate(0 ${crownY})`}>
-          <path className={endlessOpen ? 'limb' : 'limb locked'} d={limbPath(80)} />
-          <text className={endlessOpen ? 'world-name' : 'world-name locked'} x={CX} y={-34} textAnchor="middle">
-            {endlessOpen ? `Endless Sky · ${save.reached - CAMPAIGN - 1} solved` : 'Endless Sky'}
-          </text>
-          {endlessOpen && (
-            <g
-              id="bobble-current"
-              className="bobble current"
-              role="button"
-              tabIndex={0}
-              aria-label={`Level ${save.reached}, play next`}
-              onClick={() => onOpen(save.reached)}
-              onKeyDown={keys(save.reached)}
-            >
-              <line className="string" x1={CX + 40} y1={limbDy(CX + 40)} x2={CX + 40} y2={30} />
-              <circle className="hit" cx={CX + 40} cy={44} r={R + 4} />
-              <circle className="pulse" cx={CX + 40} cy={44} r={R + 6} />
-              <circle cx={CX + 40} cy={44} r={R} fill="#fffdf8" stroke="#d9822b" strokeWidth={2.5} />
-              <text className="bob-num" x={CX + 40} y={44} textAnchor="middle" dominantBaseline="central">
-                ∞
-              </text>
-            </g>
-          )}
-        </g>
-      </svg>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

@@ -2,37 +2,29 @@ import type { View } from './layout';
 
 /** The branch every mobile hangs from sits this far below the top of the view. */
 const BRANCH_Y = 30;
+const ART = '/art/fluent/';
 
 interface Palette {
   sky: string;
+  bottom: string;
   far: string;
   near: string;
   leaf: string;
   leaf2: string;
+  sun: 'high' | 'low' | 'none';
+  night: boolean;
 }
 
-/** One palette per world: Meadow, Branches, Sleepers, Balloons, Parcels, Twins, Endless Sky. */
+/** One palette per grove, following one day from dawn to night. */
 const PALETTES: Palette[] = [
-  { sky: '#EAF3F6', far: '#C8DFC0', near: '#A9CFA0', leaf: '#7FB07F', leaf2: '#9CC9A2' },
-  { sky: '#E7F0E1', far: '#CFE2C6', near: '#B7D6AD', leaf: '#6FA46F', leaf2: '#93C293' },
-  { sky: '#DEDBEC', far: '#BDB7D4', near: '#A8A2C6', leaf: '#6F8F7A', leaf2: '#88A894' },
-  { sky: '#DCEEFA', far: '#FFFFFF', near: '#F2F8FC', leaf: '#7FB07F', leaf2: '#9CC9A2' },
-  { sky: '#F8EBD6', far: '#EBD3A8', near: '#DDBE88', leaf: '#8FAE6A', leaf2: '#B5C784' },
-  { sky: '#F9E9EF', far: '#DCE9CF', near: '#C6DDB5', leaf: '#F2A9C0', leaf2: '#F7C6D5' },
-  { sky: '#E6E0F2', far: '#F3D9C9', near: '#E9C6B6', leaf: '#E2B33C', leaf2: '#EED38A' },
+  { sky: '#F8D9C6', bottom: '#EAF3F5', far: '#C8DFC0', near: '#A9CFA0', leaf: '#5F9E62', leaf2: '#A6D49A', sun: 'high', night: false },
+  { sky: '#C9E4F6', bottom: '#F0F8EF', far: '#CFE2C6', near: '#B7D6AD', leaf: '#5F9E62', leaf2: '#9CCB98', sun: 'high', night: false },
+  { sky: '#D9E2EE', bottom: '#F2EEF6', far: '#C9C3DC', near: '#B3ADCF', leaf: '#6F8F7A', leaf2: '#A3C0AC', sun: 'none', night: false },
+  { sky: '#B9DDF7', bottom: '#EAF6FD', far: '#FFFFFF', near: '#F2F8FC', leaf: '#5F9E62', leaf2: '#A6D49A', sun: 'high', night: false },
+  { sky: '#F6D28F', bottom: '#FBEEDC', far: '#EBD3A8', near: '#DDBE88', leaf: '#8FAE5A', leaf2: '#CBD487', sun: 'high', night: false },
+  { sky: '#F3B9C4', bottom: '#E6DCF2', far: '#DCE9CF', near: '#C6DDB5', leaf: '#E98FAE', leaf2: '#F7C6D5', sun: 'low', night: false },
+  { sky: '#1E2848', bottom: '#46557F', far: '#3A4670', near: '#2F3A60', leaf: '#5E8A72', leaf2: '#86B096', sun: 'none', night: true },
 ];
-
-function wave(v: View, base: number, amp: number, phase: number): string {
-  const left = v.x - 1000;
-  const right = v.x + v.w + 1000;
-  const step = v.w / 12;
-  let d = `M${left} ${base}`;
-  for (let x = v.x - step; x <= v.x + v.w + step; x += step) {
-    const y = base + Math.sin(((x - v.x) / v.w) * Math.PI * 2 + phase) * amp;
-    d += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
-  }
-  return `${d} L${right} ${base} L${right} ${v.y + v.h + 1000} L${left} ${v.y + v.h + 1000} Z`;
-}
 
 function branchPoint(v: View, t: number): { x: number; y: number } {
   const x0 = v.x - 40;
@@ -51,80 +43,45 @@ export function branchYAt(v: View, x: number): number {
   return branchPoint(v, t).y + 3;
 }
 
-function Cloud({ x, y, s }: { x: number; y: number; s: number }) {
-  return (
-    <g fill="#FFFFFF">
-      <ellipse cx={x} cy={y} rx={s * 1.6} ry={s * 0.6} />
-      <ellipse cx={x - s * 0.5} cy={y - s * 0.35} rx={s * 0.6} ry={s * 0.5} />
-      <ellipse cx={x + s * 0.4} cy={y - s * 0.45} rx={s * 0.75} ry={s * 0.6} />
-    </g>
-  );
-}
-
 function Owl({ at }: { at: { x: number; y: number } }) {
-  const x = at.x;
-  const y = at.y - 15;
-  return (
-    <g>
-      <polygon points={`${x - 9},${y - 10} ${x - 5},${y - 17} ${x - 2},${y - 11}`} fill="#8C7A6B" />
-      <polygon points={`${x + 9},${y - 10} ${x + 5},${y - 17} ${x + 2},${y - 11}`} fill="#8C7A6B" />
-      <ellipse cx={x} cy={y} rx={11} ry={14} fill="#8C7A6B" />
-      <ellipse cx={x} cy={y + 4} rx={7} ry={8} fill="#B9A897" />
-      <g fill="none" stroke="#3A2E26" strokeWidth={1.4} strokeLinecap="round">
-        <path d={`M${x - 7} ${y - 4} Q${x - 4} ${y - 2} ${x - 1} ${y - 4}`} />
-        <path d={`M${x + 1} ${y - 4} Q${x + 4} ${y - 2} ${x + 7} ${y - 4}`} />
-      </g>
-      <polygon points={`${x - 2},${y - 1} ${x + 2},${y - 1} ${x},${y + 2}`} fill="#E0A040" />
-    </g>
-  );
+  return <image href={`${ART}owl_3d.png`} x={at.x - 16} y={at.y - 34} width={32} height={32} />;
 }
 
 function Nest({ at }: { at: { x: number; y: number } }) {
+  return <image href={`${ART}nest_with_eggs_3d.png`} x={at.x - 16} y={at.y - 28} width={32} height={32} />;
+}
+
+/** A shaded leaf: its stem sits at (x, y). */
+function Leaf({ x, y, deg }: { x: number; y: number; deg: number }) {
   return (
-    <g>
-      <ellipse cx={at.x - 4} cy={at.y - 9} rx={5} ry={6} fill="#F4EEE3" />
-      <ellipse cx={at.x + 5} cy={at.y - 9} rx={5} ry={6} fill="#EFE3CF" />
-      <ellipse cx={at.x} cy={at.y - 4} rx={16} ry={7} fill="#A67C52" />
-      <g stroke="#7A5634" strokeWidth={1.2}>
-        <line x1={at.x - 14} y1={at.y - 5} x2={at.x + 10} y2={at.y - 2} />
-        <line x1={at.x - 10} y1={at.y - 2} x2={at.x + 14} y2={at.y - 6} />
-      </g>
+    <g transform={`translate(${x} ${y}) rotate(${deg})`}>
+      <path d="M0 0 Q9 -6.5 20 0 Q9 6.5 0 0Z" fill="url(#scene-leaf)" />
+      <path d="M2 0 L16 0" stroke="rgba(255,255,255,0.45)" strokeWidth={1} />
     </g>
   );
 }
 
-function Branch({ v, world, pal }: { v: View; world: number; pal: Palette }) {
+function Branch({ v, world }: { v: View; world: number }) {
   const p0 = branchPoint(v, 0);
   const p1 = branchPoint(v, 1);
-  const control = { x: (v.x - 40 + 48) / 2, y: v.y + BRANCH_Y - 6 };
-  const twigFrom = branchPoint(v, 0.55);
+  const c = { x: (v.x - 40 + 48) / 2, y: v.y + BRANCH_Y - 6 };
+  const d = `M${p0.x} ${p0.y} Q${c.x} ${c.y} ${p1.x} ${p1.y}`;
+  const tw = branchPoint(v, 0.55);
+  const twig = `M${tw.x} ${tw.y} q14 -10 30 -14`;
   const spots = [0.08, 0.2, 0.32, 0.46, 0.6, 0.72, 0.86].map((t) => branchPoint(v, t));
   return (
     <g>
-      <path className="branch" d={`M${p0.x} ${p0.y} Q${control.x} ${control.y} ${p1.x} ${p1.y}`} />
-      <path className="branch twig" d={`M${twigFrom.x} ${twigFrom.y} q14 -10 30 -14`} />
+      <path d={d} className="wood-shadow" transform="translate(0 3)" />
+      <path d={d} className="branch" />
+      <path d={twig} className="branch twig" />
+      <path d={d} className="wood-hi" transform="translate(0 -2.6)" />
       {spots.map(({ x, y }, k) => {
         const up = k % 2 === 0;
-        const cy = y + (up ? -8 : 7);
         if (world === 5) {
-          return (
-            <g key={k}>
-              <circle cx={x} cy={cy} r={7} fill={k % 3 === 0 ? pal.leaf2 : pal.leaf} />
-              <circle cx={x} cy={cy} r={2.2} fill="#FFF3C4" />
-            </g>
-          );
+          return <image key={k} href={`${ART}cherry_blossom_3d.png`} x={x - 8} y={y + (up ? -20 : 2)} width={16} height={16} />;
         }
-        return (
-          <ellipse
-            key={k}
-            cx={x}
-            cy={cy}
-            rx={10}
-            ry={5}
-            fill={k % 3 === 0 ? pal.leaf2 : pal.leaf}
-            transform={`rotate(${up ? -25 : 20} ${x} ${cy})`}
-          />
-        );
+        const base = up ? -40 : 32;
+        return <Leaf key={k} x={x} y={y + (up ? -3 : 3)} deg={k % 4 === 3 ? 180 - base : base} />;
       })}
       {world === 2 && <Owl at={branchPoint(v, 0.3)} />}
       {world === 4 && <Nest at={branchPoint(v, 0.42)} />}
@@ -132,71 +89,115 @@ function Branch({ v, world, pal }: { v: View; world: number; pal: Palette }) {
   );
 }
 
-/** The world behind a level: sky, hills, little details and the branch the mobile hangs from. */
+/** A soft sea of clouds below the hanging garden. Waiting Bobbles rest on it. */
+function CloudSea({ v, night }: { v: View; night: boolean }) {
+  const base = v.trayTop;
+  const w = v.w * 0.46;
+  const fog = night ? '#3A4670' : '#FFFFFF';
+  return (
+    <g opacity={night ? 0.5 : 1}>
+      <defs>
+        <linearGradient id="scene-fog" gradientUnits="userSpaceOnUse" x1={0} y1={base - w * 0.05} x2={0} y2={base + w * 0.35}>
+          <stop offset="0" stopColor={fog} stopOpacity={0} />
+          <stop offset="1" stopColor={fog} stopOpacity={1} />
+        </linearGradient>
+      </defs>
+      <g className="drift slow">
+        {[-0.1, 0.2, 0.5, 0.8, 1.1].map((fx, k) => (
+          <image key={`a${k}`} href={`${ART}cloud_3d.png`} x={v.x + v.w * fx - w / 2} y={base - w * 0.5} width={w} height={w} />
+        ))}
+      </g>
+      <rect x={v.x - 1000} y={base - w * 0.05} width={v.w + 2000} height={v.h + 2000} fill="url(#scene-fog)" />
+      <g className="drift">
+        {[0.05, 0.37, 0.69, 1.0].map((fx, k) => (
+          <image key={`b${k}`} href={`${ART}cloud_3d.png`} x={v.x + v.w * fx - w * 0.6} y={base - w * 0.22} width={w * 1.2} height={w * 1.2} opacity={0.9} />
+        ))}
+      </g>
+    </g>
+  );
+}
+
+/** Faraway parts of the garden, pale with distance. */
+function DistantIslands({ v, night }: { v: View; night: boolean }) {
+  const y = v.trayTop - v.h * 0.16;
+  const isl = [
+    { x: v.x + v.w * 0.12, y, w: v.w * 0.2, tree: true },
+    { x: v.x + v.w * 0.88, y: y - v.h * 0.07, w: v.w * 0.15, tree: false },
+  ];
+  const grass = night ? '#5E7A8A' : '#B9D9B0';
+  const earth = night ? '#4A5577' : '#D6C1A8';
+  return (
+    <g opacity={night ? 0.5 : 0.55} className="drift slow">
+      {isl.map((s, k) => (
+        <g key={k}>
+          {s.tree && (
+            <image href={`${ART}deciduous_tree_color.svg`} x={s.x - s.w * 0.28} y={s.y - s.w * 0.52} width={s.w * 0.56} height={s.w * 0.56} opacity={0.8} />
+          )}
+          <path d={`M${s.x - s.w / 2} ${s.y} Q${s.x} ${s.y + s.w * 0.55} ${s.x + s.w / 2} ${s.y} Z`} fill={earth} />
+          <ellipse cx={s.x} cy={s.y} rx={s.w / 2} ry={s.w * 0.09} fill={grass} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** The world behind a level: sky, sun or moon, the cloud sea and the branch the mobile hangs from. */
 export function Scene({ v, world }: { v: View; world: number }) {
   const w = Math.max(0, Math.min(world, PALETTES.length - 1));
   const pal = PALETTES[w];
   const at = (fx: number, fy: number) => ({ x: v.x + v.w * fx, y: v.y + v.h * fy });
-  const s = v.w * 0.07;
-  const night = w === 2 || w === 6;
-  const stars: number[][] = night
+  const s = v.w * 0.13;
+  const stars = pal.night
     ? [[0.1, 0.18], [0.25, 0.1], [0.4, 0.22], [0.62, 0.08], [0.9, 0.3], [0.15, 0.4], [0.75, 0.45], [0.5, 0.35]]
     : [];
-  const moon = at(0.84, 0.14);
+  const moon = at(0.84, 0.08);
   return (
     <g className="scene" aria-hidden="true">
-      <rect x={v.x - 1000} y={v.y - 1000} width={v.w + 2000} height={v.h + 2000} fill={pal.sky} />
+      <defs>
+        <linearGradient id="scene-sky" gradientUnits="userSpaceOnUse" x1={0} y1={v.y} x2={0} y2={v.y + v.h}>
+          <stop offset="0" stopColor={pal.sky} />
+          <stop offset="1" stopColor={pal.bottom} />
+        </linearGradient>
+        <radialGradient id="tray-glow" cx="0.5" cy="0.5" r="0.6">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.85} />
+          <stop offset="0.7" stopColor="#FFFFFF" stopOpacity={0.5} />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id="scene-leaf" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={pal.leaf2} />
+          <stop offset="1" stopColor={pal.leaf} />
+        </linearGradient>
+      </defs>
+      <rect x={v.x - 1000} y={v.y - 1000} width={v.w + 2000} height={v.h + 2000} fill="url(#scene-sky)" />
       {stars.map(([fx, fy], k) => {
         const p = at(fx, fy);
-        return <circle key={k} cx={p.x} cy={p.y} r={1.8} fill="#FFFFFF" />;
+        return <circle key={k} className="twinkle" style={{ animationDelay: `${k * 0.5}s` }} cx={p.x} cy={p.y} r={1.8} fill="#FFFFFF" />;
       })}
-      {w === 2 && <circle cx={moon.x} cy={moon.y} r={s * 0.8} fill="#FFF6D6" />}
-      {!night && (
-        <g className="drift">
-          <Cloud {...at(0.22, 0.16)} s={s} />
-          <Cloud {...at(0.78, 0.1)} s={s * 1.2} />
+      {pal.night && (
+        <g>
+          <circle cx={moon.x} cy={moon.y} r={s * 0.4} fill="#FFF6D6" />
+          <circle cx={moon.x + s * 0.16} cy={moon.y - s * 0.1} r={s * 0.34} fill={pal.sky} />
         </g>
       )}
-      {w === 3 && (
-        <>
-          <g className="drift slow">
-            <Cloud {...at(0.12, 0.62)} s={s * 1.4} />
-            <Cloud {...at(0.55, 0.66)} s={s * 1.7} />
-            <Cloud {...at(0.92, 0.6)} s={s * 1.3} />
-          </g>
-          <g fill="none" stroke="#6B7C8C" strokeWidth={1.4} strokeLinecap="round">
-            <path d={`M${at(0.3, 0.3).x} ${at(0.3, 0.3).y} q4 -4 8 0 q4 -4 8 0`} />
-            <path d={`M${at(0.38, 0.26).x} ${at(0.38, 0.26).y} q3 -3 6 0 q3 -3 6 0`} />
-          </g>
-        </>
+      {pal.sun === 'high' && <image href={`${ART}sun_3d.png`} x={v.x + v.w * 0.84 - s / 2} y={v.y + 6} width={s} height={s} />}
+      {pal.sun === 'low' && (
+        <image href={`${ART}sun_3d.png`} x={v.x + v.w * 0.16 - s * 0.8} y={v.y + v.h * 0.66 - s * 0.8} width={s * 1.6} height={s * 1.6} opacity={0.95} />
       )}
-      <path d={wave(v, v.y + v.h * 0.74, v.h * 0.02, 0.6)} fill={pal.far} />
-      <path d={wave(v, v.y + v.h * 0.84, v.h * 0.018, 2.2)} fill={pal.near} />
-      {w === 1 && (
-        <g fill={pal.leaf} opacity={0.45}>
-          <circle {...{ cx: at(0, 0.45).x, cy: at(0, 0.45).y }} r={s * 1.4} />
-          <circle {...{ cx: at(0.03, 0.56).x, cy: at(0.03, 0.56).y }} r={s} />
-          <circle {...{ cx: at(1, 0.36).x, cy: at(1, 0.36).y }} r={s * 1.4} />
-          <circle {...{ cx: at(0.97, 0.5).x, cy: at(0.97, 0.5).y }} r={s} />
-        </g>
-      )}
+      <DistantIslands v={v} night={pal.night} />
+      <CloudSea v={v} night={pal.night} />
       {w === 5 &&
         [0.12, 0.3, 0.48, 0.66, 0.84].map((fx, k) => {
           const p = at(fx, 0.05);
           return (
-            <ellipse
-              key={k}
-              className="fall"
-              style={{ animationDelay: `${k * 1.7}s` }}
-              cx={p.x}
-              cy={p.y}
-              rx={4}
-              ry={2.4}
-              fill="#F4B6C8"
-            />
+            <ellipse key={k} className="fall" style={{ animationDelay: `${k * 1.7}s` }} cx={p.x} cy={p.y} rx={4} ry={2.4} fill="#F4B6C8" />
           );
         })}
-      <Branch v={v} world={w} pal={pal} />
+      <Branch v={v} world={w} />
     </g>
   );
+}
+
+/** Colours of a grove (used by the level path). */
+export function paletteOf(world: number) {
+  return PALETTES[Math.max(0, Math.min(world, PALETTES.length - 1))];
 }

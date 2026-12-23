@@ -1,9 +1,9 @@
 {
   "name": "bobbles",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.0",
   "type": "module",
-  "description": "A daily logic puzzle: find the liars by reasoning, never by guessing.",
+  "description": "A calm balance puzzle: hang the Bobbles and bring a sky garden back to life.",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22"

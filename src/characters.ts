@@ -3,22 +3,23 @@ export type Feature =
 
 export interface Look {
   name: string;
+  trait: string;
   body: string;
   ink: string;
   feature: Feature;
 }
 
-/** Index 0 is weight 1, index 8 is weight 9. */
+/** The Bobbles. Index 0 is weight 1, index 8 is weight 9. Names sound heavier as they get heavier. */
 export const LOOKS: Look[] = [
-  { name: 'Pip', body: '#9CC9A2', ink: '#1F3A26', feature: 'sprout' },
-  { name: 'Dot', body: '#F4B6A6', ink: '#4A2A22', feature: 'freckles' },
-  { name: 'Bo', body: '#E07A5F', ink: '#3A1A10', feature: 'ears' },
-  { name: 'Rosy', body: '#F2CC8F', ink: '#4A3410', feature: 'blush' },
-  { name: 'Mo', body: '#8EB8E5', ink: '#1B2F4A', feature: 'brows' },
-  { name: 'Bibi', body: '#C7A6E0', ink: '#34204A', feature: 'bow' },
-  { name: 'Zip', body: '#7FC8C0', ink: '#123B37', feature: 'antenna' },
-  { name: 'Oz', body: '#D9A066', ink: '#3A240E', feature: 'glasses' },
-  { name: 'Grand', body: '#A3A8C9', ink: '#22253A', feature: 'moustache' },
+  { name: 'Pip', trait: 'tiny and brave', body: '#9CC9A2', ink: '#1F3A26', feature: 'sprout' },
+  { name: 'Tik', trait: 'curious', body: '#F4B6A6', ink: '#4A2A22', feature: 'antenna' },
+  { name: 'Wren', trait: 'always singing', body: '#C7A6E0', ink: '#34204A', feature: 'bow' },
+  { name: 'Fennel', trait: 'the gardener', body: '#7FC8C0', ink: '#123B37', feature: 'freckles' },
+  { name: 'Maple', trait: 'kind', body: '#F2A65A', ink: '#4A2A10', feature: 'blush' },
+  { name: 'Bramble', trait: 'grumpy but soft', body: '#8EB8E5', ink: '#1B2F4A', feature: 'brows' },
+  { name: 'Olo', trait: 'the thinker', body: '#C9B79C', ink: '#3A2E1E', feature: 'glasses' },
+  { name: 'Bumble', trait: 'sleepy', body: '#F2CC8F', ink: '#4A3410', feature: 'ears' },
+  { name: 'Old Moss', trait: 'the wise elder', body: '#A8B89A', ink: '#263224', feature: 'moustache' },
 ];
 
 export const BALLOON = { body: '#CFE8F7', ink: '#1B2F4A' };

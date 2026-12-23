@@ -647,3 +647,549 @@ button:focus-visible {
     opacity: 0.8;
   }
 }
+
+/* Tree Home */
+.tree-wrap {
+  flex: 1;
+  min-height: 0;
+  margin-top: 6px;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.tree {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.chip {
+  fill: rgba(251, 247, 240, 0.95);
+  stroke: #cdbfae;
+  stroke-width: 1;
+}
+
+.chip.faint {
+  fill: rgba(251, 247, 240, 0.75);
+}
+
+.chip-text {
+  font-size: 12px;
+  font-weight: 800;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+.tree-num {
+  font-size: 11px;
+  font-weight: 900;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+.tree-num.locked {
+  fill: #8a7b6d;
+}
+
+.branch-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 58;
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.branch-hit:focus {
+  outline: none;
+}
+
+.branch-hit:focus-visible {
+  stroke: rgba(217, 130, 43, 0.18);
+}
+
+.crown {
+  cursor: pointer;
+}
+
+.crown:focus {
+  outline: none;
+}
+
+.sway {
+  animation: sway 4s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+.twinkle {
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.fly {
+  animation: fly 26s linear infinite;
+  animation-delay: 4s;
+}
+
+@keyframes fly {
+  0% {
+    transform: translate(0, 0);
+  }
+  40% {
+    transform: translate(420px, -30px);
+  }
+  100% {
+    transform: translate(420px, -30px);
+  }
+}
+
+/* Branch view */
+.branch-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: 6px;
+  border-radius: 22px;
+}
+
+.branch-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.vine-level[role='button'] {
+  cursor: pointer;
+}
+
+.vine-level:focus {
+  outline: none;
+}
+
+.vine-level:focus-visible circle:first-child {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.vine-num {
+  font-size: 12px;
+  font-weight: 800;
+  fill: var(--muted);
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 3px;
+}
+
+.vine-num.current {
+  font-size: 15px;
+  fill: var(--ink);
+  stroke: none;
+}
+
+.vine-num.faint {
+  fill: #9a8b7d;
+  stroke: none;
+}
+
+.play-tag {
+  fill: var(--ink);
+}
+
+.play-tag-text {
+  font-size: 13px;
+  font-weight: 800;
+  fill: var(--paper);
+  pointer-events: none;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  z-index: 20;
+  max-width: 90%;
+  text-align: center;
+}
+
+.still .sway,
+.still .twinkle,
+.still .fly {
+  animation: none;
+}
+
+.still .fly {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sway,
+  .twinkle,
+  .fly {
+    animation: none;
+  }
+  .fly {
+    display: none;
+  }
+}
+
+/* Tree version 2: the whole screen is the world */
+.world-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.world-bg .tree {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bar.on-sky,
+.play-next.floating {
+  position: relative;
+  z-index: 1;
+}
+
+.bar.on-sky .pill {
+  background: rgba(251, 247, 240, 0.92);
+}
+
+.bar.on-sky.night .brand h1 {
+  color: #f4eee3;
+}
+
+.spacer {
+  flex: 1;
+  pointer-events: none;
+}
+
+.play-next.floating {
+  box-shadow: 0 8px 24px rgba(58, 46, 38, 0.25);
+}
+
+.badge.hidden {
+  display: none;
+}
+
+.level-tag {
+  fill: #fffdf8;
+  stroke: #cdbfae;
+  stroke-width: 1.2;
+}
+
+.level-tag-num {
+  font-size: 13px;
+  font-weight: 900;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+.vine-level .hit {
+  fill: transparent;
+}
+
+.vine-level:focus-visible .hit {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+/* ===== Hanging Garden home (v3) ===== */
+.garden { position: absolute; inset: 0; overflow: hidden; }
+.garden-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.garden-col { position: relative; max-width: 420px; margin: 0 auto; padding: 100px 0 170px; display: flex; flex-direction: column; align-items: center; }
+.garden-sun { position: absolute; top: 76px; right: 14px; width: 70px; opacity: 0.95; pointer-events: none; }
+.garden-star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: g-twinkle 3s ease-in-out infinite; }
+@keyframes g-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+.grove { position: relative; width: 82%; max-width: 330px; margin-top: 64px; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.grove.summit { margin-top: 0; cursor: default; }
+.grove.summit[role='button'] { cursor: pointer; }
+.grove.l { transform: translateX(-6%); }
+.grove.r { transform: translateX(6%); }
+.grove:focus-visible .grove-label { outline: 3px solid #D9822B; }
+.grove-swing { position: relative; transform-origin: 50% -64px; animation: g-swing 7s ease-in-out infinite; }
+@keyframes g-swing { 0%, 100% { transform: rotate(-0.8deg); } 50% { transform: rotate(0.8deg); } }
+.vine { position: absolute; top: -64px; height: 212px; width: 3px; border-radius: 2px; background: linear-gradient(#5E8E61, #86B886); z-index: 0; }
+.vine.left { left: 27%; }
+.vine.right { right: 27%; }
+
+.plants { position: relative; height: 130px; z-index: 2; }
+.plants.tall { height: 190px; }
+.plants.sleepy .plant { filter: saturate(0.2) brightness(1.1); opacity: 0.85; }
+.plant { position: absolute; height: auto; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.plant.sway { transform-origin: 50% 100%; animation: g-sway 5s ease-in-out infinite; }
+.plant.sway.slow { animation-duration: 8s; }
+@keyframes g-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+.plant.float { animation: g-float 3.2s ease-in-out infinite; }
+@keyframes g-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.plant.buzz { animation: g-buzz 4s ease-in-out infinite; }
+@keyframes g-buzz {
+  0% { transform: translate(0, 0) rotate(-6deg); }
+  25% { transform: translate(-18px, -8px) rotate(4deg); }
+  50% { transform: translate(-30px, 2px) rotate(-4deg); }
+  75% { transform: translate(-12px, 8px) rotate(6deg); }
+  100% { transform: translate(0, 0) rotate(-6deg); }
+}
+.plant.drift { animation: g-leaf 6s ease-in-out infinite; }
+@keyframes g-leaf { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-16px, 10px) rotate(-20deg); } }
+
+.island { position: relative; height: 70px; margin-top: -18px; z-index: 1; }
+.island-top { position: absolute; left: 0; right: 0; top: 0; height: 36px; border-radius: 50%; background: radial-gradient(ellipse at 40% 35%, #C9EAAB 0%, #9FD181 55%, #7DB563 100%); box-shadow: inset 0 -4px 0 rgba(60, 110, 50, 0.25); z-index: 2; }
+.island-earth { position: absolute; left: 7%; right: 7%; top: 16px; height: 54px; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: linear-gradient(#B88A5E, #8E6440 70%, #7A5537); box-shadow: 0 14px 24px rgba(60, 40, 20, 0.18); z-index: 1; }
+
+.grove-label { position: relative; z-index: 3; margin: 10px auto 0; width: max-content; max-width: 92%; display: flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 999px; background: rgba(255, 253, 248, 0.93); box-shadow: 0 4px 12px rgba(40, 40, 60, 0.12); font-weight: 800; font-size: 14px; color: #3A3040; }
+.grove-label small { display: flex; align-items: center; gap: 3px; font-weight: 700; font-size: 12px; color: #7A6E66; }
+.grove-label small img { width: 14px; height: 14px; }
+
+.grove.locked .plants, .grove.locked .island { filter: grayscale(0.85) brightness(1.08); opacity: 0.55; }
+.grove.locked .grove-label { opacity: 0.85; }
+.grove.current .island-top { box-shadow: inset 0 -4px 0 rgba(60, 110, 50, 0.25), 0 0 0 4px rgba(255, 255, 255, 0.75), 0 0 28px 6px rgba(255, 212, 120, 0.85); }
+.grove-here { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 5; background: #D9822B; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 999px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18); white-space: nowrap; }
+
+.grove-cloud { position: absolute; top: -44px; width: 84px; opacity: 0.92; pointer-events: none; z-index: 0; animation: g-drift 14s ease-in-out infinite; }
+.grove-cloud.l { left: -22%; }
+.grove-cloud.r { right: -22%; }
+@keyframes g-drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(14px); } }
+
+.tod-night .grove-cloud { opacity: 0.3; }
+.tod-night .grove:not(.locked) .plants, .tod-night .grove:not(.locked) .island { filter: brightness(0.85) saturate(0.9); }
+
+@media (prefers-reduced-motion: reduce) {
+  .grove-swing, .plant, .grove-cloud, .garden-star { animation: none !important; }
+}
+
+/* ===== Hanging Garden v3.1: chunkier islands, bigger plants ===== */
+.plants { height: 170px; }
+.plants.tall { height: 230px; }
+.vine { width: 2px; height: 250px; background: linear-gradient(#6E9E6E, #9CC79A); }
+.grove.summit .vine { height: 310px; }
+.island { height: 84px; margin-top: -16px; }
+.island-top {
+  left: 9%; right: 9%; height: 30px;
+  background: radial-gradient(ellipse at 42% 30%, #CDEDB0 0%, #A3D485 50%, #7FB866 100%);
+  box-shadow: inset 0 -5px 0 rgba(60, 110, 50, 0.28), 0 2px 0 #6FA556;
+}
+.island-earth {
+  left: 15%; right: 15%; top: 13px; height: 70px;
+  border-radius: 0 0 46% 54% / 0 0 100% 88%;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.14) 0 5px, transparent 6px),
+    radial-gradient(circle at 64% 62%, rgba(0, 0, 0, 0.1) 0 6px, transparent 7px),
+    radial-gradient(circle at 48% 28%, rgba(0, 0, 0, 0.08) 0 4px, transparent 5px),
+    linear-gradient(#C29468, #9A6E47 55%, #7A5537);
+}
+.grove.locked .plants, .grove.locked .island { opacity: 1; filter: grayscale(0.9) brightness(1.12) contrast(0.85); }
+.garden-sun { width: 56px; top: 80px; }
+.brand-sub { margin: 0; font-size: 13px; font-weight: 700; opacity: 0.7; }
+.credits { margin-top: 12px; text-align: center; opacity: 0.75; }
+.leaves img { vertical-align: middle; }
+
+/* ===== Level screen v2: edge to edge, 3D wood, life and feel ===== */
+.play .stage { width: calc(100% + 24px); margin: 0 -12px; }
+.tray { fill: rgba(255, 255, 255, 0.55); stroke: none; }
+.beam { stroke: #9A6B45; stroke-width: 10; }
+.beam.small { stroke-width: 7; }
+.beam-shadow { stroke: rgba(60, 40, 20, 0.16); stroke-width: 10; stroke-linecap: round; }
+.beam-shadow.small { stroke-width: 7; }
+.beam-hi { stroke: rgba(255, 228, 186, 0.6); stroke-width: 2.6; stroke-linecap: round; }
+.beam-hi.small { stroke-width: 2; }
+.pivot { fill: #6B4A33; }
+.pivot-hi { fill: rgba(255, 236, 205, 0.75); }
+.hook { fill: #FFFDF8; stroke: #9A6B45; stroke-width: 2.5; }
+.branch { stroke: #8B5E3C; }
+.wood-shadow { fill: none; stroke: rgba(60, 40, 20, 0.16); stroke-width: 12; stroke-linecap: round; }
+.wood-hi { fill: none; stroke: rgba(255, 226, 180, 0.5); stroke-width: 3; stroke-linecap: round; }
+.string { stroke: #7A6756; }
+
+.breathe { transform-box: fill-box; transform-origin: 50% 0%; animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.985); } }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 5.2s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+.land { transform-box: fill-box; transform-origin: 50% 0%; animation: land 0.5s ease-out; }
+@keyframes land { 0% { transform: scale(1.14, 0.84); } 35% { transform: scale(0.93, 1.09); } 65% { transform: scale(1.04, 0.97); } 100% { transform: scale(1, 1); } }
+.chime-ring { fill: none; stroke: #F2C14E; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: chime 0.9s ease-out forwards; }
+.chime-ring.late { stroke: #FFFFFF; animation-delay: 0.15s; opacity: 0; }
+@keyframes chime { 0% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(3.4); opacity: 0; } }
+.petal { transform-box: fill-box; transform-origin: center; opacity: 0; animation: petal 1.5s ease-out forwards; }
+@keyframes petal {
+  0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); opacity: 0; }
+}
+
+/* Game-like buttons that press down */
+button { border: none; background: #FFFDF8; box-shadow: 0 3px 0 #DCCFBE, 0 6px 14px rgba(58, 46, 38, 0.08); transition: transform 0.08s, box-shadow 0.08s; }
+button:active { transform: translateY(2px); box-shadow: 0 1px 0 #DCCFBE; }
+button.primary { box-shadow: 0 4px 0 #1E1712, 0 8px 18px rgba(58, 46, 38, 0.2); }
+button.primary:active { box-shadow: 0 2px 0 #1E1712; }
+button[aria-pressed='true'] { background: #F3E7D3; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.08); }
+.play .controls button { border-radius: 999px; padding: 0 20px; }
+
+.still .breathe, .still .eyes, .still .land, .still .petal { animation: none; }
+.still .chime-ring { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .breathe, .eyes, .land, .petal { animation: none; }
+  .chime-ring { display: none; }
+}
+
+/* ===== Level screen v2.1, first minutes and grove growth ===== */
+.tray { fill: transparent; stroke: none; }
+.ghost.tutor { fill: rgba(217, 130, 43, 0.15); stroke-dasharray: none; stroke-width: 3; animation: pulse 1.4s ease-in-out infinite; }
+.play-night .title h1, .play-night .title p, .play-night .status { color: #F4EEE3; }
+.story-art { display: flex; justify-content: center; margin-top: 4px; }
+.story-art img { height: 104px; }
+.grew { margin: 4px auto 12px; animation: grew-pop 0.7s ease-out; }
+.grew-grove { position: relative; width: 210px; margin: 0 auto; }
+.grew-grove .plants { height: 120px; }
+.grew-text { margin: 4px 0 0 !important; font-weight: 800; color: #4E7A55 !important; }
+@keyframes grew-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+.still .grew, .still .ghost.tutor { animation: none; }
+@media (prefers-reduced-motion: reduce) { .grew, .ghost.tutor { animation: none; } }
+
+/* ===== Phase F: Home and level path polish ===== */
+.bar.on-sky { margin: -8px -12px 0; padding: 8px 12px 26px; }
+.bar.on-sky.tod-morning { background: linear-gradient(#F8DFC8 60%, rgba(248, 223, 200, 0)); }
+.bar.on-sky.tod-day { background: linear-gradient(#BFE0F5 60%, rgba(191, 224, 245, 0)); }
+.bar.on-sky.tod-evening { background: linear-gradient(#F2C3A0 60%, rgba(242, 195, 160, 0)); }
+.bar.on-sky.tod-night { background: linear-gradient(#26304F 60%, rgba(38, 48, 79, 0)); }
+.bar.on-sky.night .brand-sub { color: #E8E2F0; }
+
+.garden-sun { z-index: 0; }
+.garden-scroll { z-index: 1; }
+
+/* The grove's name is a little sign on its island, so vines connect island to island */
+.grove-label { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); margin: 0; white-space: nowrap; }
+.vine { height: auto; bottom: 60px; }
+.grove.summit .vine { height: auto; }
+.plants.short { height: 110px; }
+.grove.locked { width: 68%; }
+
+/* Level path: edge to edge */
+.branch-scroll { margin: 6px -12px 0; border-radius: 0; }
+
+/* Compact "is growing!" moment */
+.grew { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px auto 10px; }
+.grew-grove { width: 130px; margin: 0; }
+.grew-grove .plants { height: 74px; }
+.grew-grove .island { height: 50px; margin-top: -10px; }
+.grew-grove .island-top { height: 18px; }
+.grew-grove .island-earth { top: 8px; height: 42px; }
+.grew-text { text-align: left; max-width: 150px; }
+
+/* ===== Phase G: grove residents and tints ===== */
+.plant.hop { transform-origin: 50% 100%; animation: g-hop 3s ease-in-out infinite; }
+@keyframes g-hop { 0%, 70%, 100% { transform: translateY(0); } 78% { transform: translateY(-8px); } 86% { transform: translateY(0); } 92% { transform: translateY(-4px); } }
+.plant.doze { transform-origin: 50% 100%; animation: g-doze 4s ease-in-out infinite; }
+@keyframes g-doze { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(3deg) scale(1.03); } }
+.plant.flutter { animation: g-flutter 5s ease-in-out infinite; }
+@keyframes g-flutter {
+  0% { transform: translate(0, 0) rotate(-8deg); }
+  25% { transform: translate(-14px, -10px) rotate(6deg); }
+  50% { transform: translate(-6px, -18px) rotate(-4deg); }
+  75% { transform: translate(8px, -8px) rotate(8deg); }
+  100% { transform: translate(0, 0) rotate(-8deg); }
+}
+.plant.tint-autumn { filter: hue-rotate(-75deg) saturate(1.25); }
+.plant.tint-pink { filter: hue-rotate(215deg) saturate(0.75) brightness(1.12); }
+
+/* Smaller growing island so the buttons stay in view */
+.grew-grove { width: 104px; }
+.grew-grove .plants { height: 58px; }
+.grew-grove .island { height: 40px; margin-top: -8px; }
+.grew-grove .island-top { height: 14px; }
+.grew-grove .island-earth { top: 6px; height: 34px; }
+
+/* Keep tinted trees' trunks brown: an untinted copy shows only the trunk */
+.plant.trunk { clip-path: inset(72% 33% 0 33%); }
+
+/* ===== Batch 1: real-player fixes ===== */
+.tutor-hook { fill: rgba(217, 130, 43, 0.16); stroke: #D9822B; stroke-width: 2; animation: pulse 1.4s ease-in-out infinite; }
+.tray { fill: url(#tray-glow); }
+.play .controls { gap: 6px; }
+.play .controls button { padding: 0 14px; }
+.grove-label { flex-direction: column; gap: 0; padding: 6px 18px; border-radius: 18px; font-size: 15px; line-height: 1.25; }
+.grove-label small { font-size: 14px; }
+.vine-num { font-size: 14px; }
+.vine-num.current { font-size: 16px; }
+.level-tag-num { font-size: 15px; }
+.eyebrow { font-size: 0.9rem; }
+.story-mobile { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 6px; }
+.menu-btn svg { display: block; }
+.still .tutor-hook { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tutor-hook { animation: none; } }
+
+/* ===== Batch 2 ===== */
+/* The in-game "Reduce motion" switch now stills the garden too, not only the phone setting. */
+.still .grove-swing, .still .plant, .still .grove-cloud, .still .garden-star { animation: none !important; }
+.sheet .tip { margin-top: -6px; }
+
+/* ===== Batch 3a ===== */
+/* A compact results card that always fits, so the buttons never get cut off. */
+.sheet.result { max-height: 62dvh; padding: 14px 16px; }
+.sheet.result h2 { margin: 2px 0 4px; }
+.sheet.result p { margin-bottom: 6px; }
+.grew { margin: 0 auto 6px; }
+.grew-grove { width: 90px; }
+.grew-grove .plants { height: 50px; }
+.grew-grove .island { height: 34px; }
+.grew-grove .island-earth { height: 28px; }
+.lesson { display: inline-block; padding: 6px 14px; border-radius: 16px; background: #E4F1DC; color: #2F5A36 !important; font-weight: 800; }
+/* How to play */
+.howto { max-height: 86dvh; }
+.howto-card { margin: 10px 0; padding: 10px 12px 4px; border-radius: 18px; background: #F3ECDF; }
+.howto-card h3 { margin: 2px 0 4px; font-size: 1.1rem; }
+.howto-card .intro-art { max-width: 220px; }
+
+/* ===== Batch 3a ===== */
+/* A compact results card that always fits, so the buttons never get cut off. */
+.sheet.result { max-height: 62dvh; padding: 14px 16px; }
+.sheet.result h2 { margin: 2px 0 4px; }
+.sheet.result p { margin-bottom: 6px; }
+.grew { margin: 0 auto 6px; }
+.grew-grove { width: 90px; }
+.grew-grove .plants { height: 50px; }
+.grew-grove .island { height: 34px; }
+.grew-grove .island-earth { height: 28px; }
+.lesson { display: inline-block; padding: 6px 14px; border-radius: 16px; background: #E4F1DC; color: #2F5A36 !important; font-weight: 800; }
+/* How to play */
+.howto { max-height: 86dvh; }
+.howto-card { margin: 10px 0; padding: 10px 12px 4px; border-radius: 18px; background: #F3ECDF; }
+.howto-card h3 { margin: 2px 0 4px; font-size: 1.1rem; }
+.howto-card .intro-art { max-width: 220px; }
+
+/* ===== Batch 3b ===== */
+/* A small green tick on every branch that already hangs still. */
+.steady circle { fill: #5E9E62; stroke: #FFFFFF; stroke-width: 2; }
+.steady path { fill: none; stroke: #FFFFFF; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* Swapping two Bobbles is shown in blue before the finger lets go. */
+.ring-swap { fill: none; stroke: #3E7FB5; stroke-width: 3; stroke-dasharray: 5 4; }
+.ghost.swap { fill: rgba(62, 127, 181, 0.16); stroke: #3E7FB5; }
+/* The Balance guide numbers stay readable on any background. */
+.push { fill: var(--ink); paint-order: stroke; stroke: rgba(255, 255, 255, 0.9); stroke-width: 4px; stroke-linejoin: round; }

@@ -8,12 +8,12 @@ export interface Intro {
   cast: { weight: number; kind: Body; mood: Mood; twin?: boolean }[];
 }
 
-/** Shown once, at the first level of each world. */
+/** Shown once, at the first level of each grove. */
 const INTROS: Record<number, Intro> = {
   1: {
     id: 'welcome',
-    title: 'Welcome to Bobbles!',
-    text: 'Hang every friend on a hook and make the beam level. Friends further from the middle push harder.',
+    title: 'Dewdrop Meadow',
+    text: 'Hang every Bobble and make the branch hang still. Bobbles further from the middle push harder.',
     cast: [
       { weight: 2, kind: 'plain', mood: 'joy' },
       { weight: 5, kind: 'plain', mood: 'calm' },
@@ -22,8 +22,8 @@ const INTROS: Record<number, Intro> = {
   },
   21: {
     id: 'branches',
-    title: 'Little beams!',
-    text: 'A small beam hangs from the big one. It pushes like one friend as heavy as everyone on it. Make every beam level.',
+    title: 'Willow Boughs',
+    text: 'Now mobiles hang from mobiles. A little branch pushes like one Bobble as heavy as everyone on it. Make every branch hang still.',
     cast: [
       { weight: 1, kind: 'plain', mood: 'joy' },
       { weight: 3, kind: 'plain', mood: 'calm' },
@@ -32,8 +32,8 @@ const INTROS: Record<number, Intro> = {
   },
   46: {
     id: 'sleepers',
-    title: 'Shh… Sleepers!',
-    text: 'Sleepers are already hanging and won’t move. Build your balance around them.',
+    title: 'Hush Hollow',
+    text: 'Shh… Sleepyheads are fast asleep and can’t be moved. Build your balance around them.',
     cast: [
       { weight: 4, kind: 'sleeper', mood: 'asleep' },
       { weight: 7, kind: 'sleeper', mood: 'asleep' },
@@ -41,8 +41,8 @@ const INTROS: Record<number, Intro> = {
   },
   71: {
     id: 'balloons',
-    title: 'Meet the Floaties!',
-    text: 'Floaties pull UP instead of down. A Floaty marked ↑2 cancels a friend weighing 2 at the same distance.',
+    title: 'Breezy Heights',
+    text: 'Balloons pull UP instead of down. A balloon cancels some of the pull of the Bobbles on its own side.',
     cast: [
       { weight: 2, kind: 'balloon', mood: 'joy' },
       { weight: 3, kind: 'balloon', mood: 'calm' },
@@ -50,8 +50,8 @@ const INTROS: Record<number, Intro> = {
   },
   101: {
     id: 'wrapped',
-    title: 'Mystery parcels!',
-    text: 'You can’t see what a parcel weighs. Hang it and watch the beam tilt to work it out.',
+    title: 'Postbird Perch',
+    text: 'Surprise parcels! You can’t see what a parcel weighs. Hang it and watch the branch tilt to work it out.',
     cast: [
       { weight: 5, kind: 'wrapped', mood: 'curious' },
       { weight: 3, kind: 'wrapped', mood: 'calm' },
@@ -59,8 +59,8 @@ const INTROS: Record<number, Intro> = {
   },
   131: {
     id: 'twins',
-    title: 'Twins!',
-    text: 'Twins hold hands (look for the heart), so they must hang on the same beam.',
+    title: 'Blossom Bridge',
+    text: 'Twins always hold hands, so they must share a branch. Look for the matching heart or flower.',
     cast: [
       { weight: 3, kind: 'plain', mood: 'joy', twin: true },
       { weight: 3, kind: 'plain', mood: 'joy', twin: true },
@@ -68,8 +68,8 @@ const INTROS: Record<number, Intro> = {
   },
   161: {
     id: 'endless',
-    title: 'Endless Sky',
-    text: 'You’ve met everyone! From here, the puzzles mix everything and never end.',
+    title: 'Starlit Sky',
+    text: 'Every grove is singing! From here the puzzles mix everything and never end. Play as long as you like.',
     cast: [
       { weight: 1, kind: 'plain', mood: 'joy' },
       { weight: 2, kind: 'balloon', mood: 'joy' },
@@ -80,6 +80,15 @@ const INTROS: Record<number, Intro> = {
 
 export function introFor(level: number): Intro | null {
   return INTROS[level] ?? null;
+}
+
+/** Every grove card the player has reached so far, in order (for How to play). */
+export function introsUpTo(level: number): Intro[] {
+  return Object.keys(INTROS)
+    .map(Number)
+    .filter((n) => n <= level)
+    .sort((a, b) => a - b)
+    .map((n) => INTROS[n]);
 }
 
 export function IntroArt({ intro }: { intro: Intro }) {
@@ -102,7 +111,7 @@ export function IntroArt({ intro }: { intro: Intro }) {
   );
 }
 
-/** The friends who cheer when you earn a new title. */
+/** The Bobbles who cheer when you earn a new title. */
 export const CHEER: Intro = {
   id: 'cheer',
   title: '',
@@ -114,14 +123,14 @@ export const CHEER: Intro = {
   ],
 };
 
-/** Friends shown on the story card. */
+/** Bobbles shown on the story card. */
 export const STORY: Intro = {
   id: 'story',
   title: '',
   text: '',
   cast: [
-    { weight: 2, kind: 'plain', mood: 'hopeful' },
-    { weight: 6, kind: 'plain', mood: 'curious' },
-    { weight: 3, kind: 'plain', mood: 'hopeful' },
+    { weight: 2, kind: 'plain', mood: 'joy' },
+    { weight: 6, kind: 'plain', mood: 'hopeful' },
+    { weight: 3, kind: 'plain', mood: 'joy' },
   ],
 };

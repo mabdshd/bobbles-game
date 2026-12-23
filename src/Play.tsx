@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import {
-  emptyArrangement, forces, freeHooks, hint, hookKey, isSolved, lift, place, sameHook,
+  emptyArrangement, forces, freeHooks, hint, hookKey, isSolved, lift, place, sameHook, validArrangement,
   type Arrangement, type Hook, type Puzzle,
 } from './engine/engine';
 import { Character, type Mood } from './Character';
 import { TRAY_H, fitView, frame, pieceAt, pushes, radius, trayAt, viewFor, type Pt, type View } from './layout';
-import type { Settings } from './progress';
+import type { Settings, Unfinished } from './progress';
 import * as sound from './sound';
 import { Scene, branchYAt } from './scenes';
 
@@ -17,19 +17,44 @@ export interface Solve {
   arr: Arrangement;
 }
 
+/** One Undo step. A Restart also remembers the moves and hints, so undoing it puts everything back. */
+interface Snap {
+  arr: Arrangement;
+  moves?: number;
+  hints?: number;
+}
+
 interface Props {
   puzzle: Puzzle;
   level: number;
   world: number;
   settings: Settings;
   onSolved: (s: Solve) => void;
+  /** Called when the celebration is over and the results card may appear. */
+  onSettled: () => void;
+  /** Turns the Balance guide on or off (remembered between levels). */
+  onToggleGuide: () => void;
+  /** Where the player left this level last time, if anywhere. */
+  resume?: Unfinished | null;
+  /** Called after every change, so an unfinished level can be continued later. */
+  onProgress: (p: Omit<Unfinished, 'level'>) => void;
 }
 
-const MAX_ANGLE = 0.25;
-const PER_UNIT = 0.035;
+const MAX_ANGLE = 0.28;
+const MIN_ANGLE = 0.03;
+const SOFT = 12;
+/** Unopened parcels all look and sound like a weight-5 Bobble, so nothing gives their secret away. */
+const PARCEL_LOOK = 5;
 const STIFF = 60;
 const DAMP = 9;
 const SNAP = 64;
+
+/** Petals and leaves that burst from the top branch when a mobile is solved: [dx, dy, spin, delay]. */
+const BURST: [number, number, number, number][] = [
+  [-150, -40, -200, 0], [-110, -120, 160, 40], [-60, -170, -120, 80], [0, -190, 220, 20],
+  [60, -165, -180, 60], [115, -115, 140, 30], [150, -35, -160, 90], [-130, 60, 200, 120],
+  [-50, 90, -140, 150], [50, 95, 180, 110], [130, 55, -220, 140], [0, -110, 120, 170],
+];
 
 function prefersStill(setting: boolean): boolean {
   if (setting) return true;
@@ -40,17 +65,30 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-export function Play({ puzzle, level, world, settings, onSolved }: Props) {
-  const [arr, setArr] = useState<Arrangement>(() => emptyArrangement(puzzle));
+/** How far a branch tips. Small pushes still show, and bigger ones keep tipping further instead of hitting a wall. */
+function tiltOf(t: number): number {
+  if (t === 0) return 0;
+  return Math.sign(t) * Math.max(MIN_ANGLE, MAX_ANGLE * Math.tanh(Math.abs(t) / SOFT));
+}
+
+export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress }: Props) {
+  // Continue where the player left off, but only if the saved arrangement really fits this level.
+  const resumed = resume && validArrangement(puzzle, resume.arr) && !isSolved(puzzle, resume.arr) ? resume : null;
+  const [arr, setArr] = useState<Arrangement>(() => (resumed ? resumed.arr : emptyArrangement(puzzle)));
   const [selected, setSelected] = useState<number | null>(null);
   const [drag, setDrag] = useState<{ item: number; at: Pt } | null>(null);
-  const [nudge, setNudge] = useState(false);
-  const [moves, setMoves] = useState(0);
-  const [hints, setHints] = useState(0);
+  const nudge = settings.guide;
+  /** Hint step 1: Old Moss points at a Bobble (free). Step 2 shows its hook. */
+  const [pointed, setPointed] = useState<number | null>(null);
+  const [moves, setMoves] = useState(resumed ? resumed.moves : 0);
+  const [hints, setHints] = useState(resumed ? resumed.hints : 0);
   const [hinted, setHinted] = useState<number | null>(null);
   const [settled, setSettled] = useState(false);
   const [angles, setAngles] = useState<number[]>(() => puzzle.beams.map(() => 0));
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const [ticks, setTicks] = useState<number[]>(() => puzzle.pieces.map(() => 0));
+  const [chime, setChime] = useState<{ beam: number; n: number }>({ beam: 0, n: 0 });
+  const [past, setPast] = useState<Snap[]>([]);
   const ang = useRef<number[]>(puzzle.beams.map(() => 0));
   const vel = useRef<number[]>(puzzle.beams.map(() => 0));
   const wasLevel = useRef<boolean[]>(puzzle.beams.map(() => false));
@@ -116,7 +154,7 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
   const f = useMemo(() => forces(puzzle, arr), [puzzle, arr]);
   const solved = useMemo(() => isSolved(puzzle, arr), [puzzle, arr]);
   const targets = useMemo(
-    () => f.torque.map((t) => Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, t * PER_UNIT))),
+    () => f.torque.map(tiltOf),
     [f],
   );
 
@@ -151,8 +189,10 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
   // Sound and vibration only for meaningful moments. Celebrate first, then report.
   useEffect(() => {
     const nowLevel = f.torque.map((t, b) => t === 0 && f.load[b] > 0 && arr.some((h) => !!h && h.beam === b));
-    const newly = nowLevel.some((l, b) => l && !wasLevel.current[b]);
+    const newBeam = nowLevel.findIndex((l, b) => l && !wasLevel.current[b]);
+    const newly = newBeam >= 0;
     wasLevel.current = nowLevel;
+    if (newly) setChime((c) => ({ beam: newBeam, n: c.n + 1 }));
     if (solved) {
       if (!reported.current) {
         reported.current = true;
@@ -165,9 +205,11 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
           seconds: Math.round((performance.now() - started.current) / 1000),
           arr,
         };
+        // Save straight away, so leaving during the celebration never loses the solve.
+        onSolved(payload);
         timer.current = window.setTimeout(() => {
           setSettled(true);
-          onSolved(payload);
+          onSettled();
         }, still ? 300 : 1400);
       }
     } else if (newly) {
@@ -176,15 +218,48 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
     }
   });
 
+  // Remember an unfinished level after every change (only the latest level is kept).
+  useEffect(() => {
+    if (!solved) onProgress({ arr, moves, hints });
+  }, [arr, moves, hints, solved]);
+
   const fr = frame(puzzle, angles);
   const trayItems = arr.flatMap((h, i) => (h ? [] : [i]));
   const occupied = new Set(arr.flatMap((h) => (h ? [hookKey(h)] : [])));
   const push = pushes(puzzle, arr);
 
+  /** Size on screen. Unopened parcels all look the same, so size never gives the answer away. */
+  const rOf = (i: number): number => {
+    const p = puzzle.pieces[i];
+    return radius(p.kind === 'wrapped' && !solved ? PARCEL_LOOK : p.weight);
+  };
+  /** The note a Bobble plays when it is hung. Parcels keep their secret here too. */
+  const noteOf = (i: number): number => (puzzle.pieces[i].kind === 'wrapped' ? PARCEL_LOOK : puzzle.pieces[i].weight);
+  /** Twin pairs: the first wears a heart, the second a flower, so two pairs never get mixed up. */
+  const pairOf = (i: number): number | undefined => {
+    const t = puzzle.pieces[i].twin;
+    if (t === undefined) return undefined;
+    const lo = Math.min(i, t);
+    return puzzle.pieces.filter((q, k) => q.twin !== undefined && k < q.twin && k < lo).length;
+  };
+
+  /** Screen pixels per drawing unit, so numbers and touch areas never get too small on crowded levels. */
+  const px = box ? Math.min(box.w / view.w, box.h / view.h) : 1;
+  const badgeMin = 9.6 / px;
+  const touch = 24 / px;
+  const tick = Math.max(1, 0.9 / px);
+  /** Branches that hang still right now get a small green tick, so players can see what is already right. */
+  const steady = f.torque.map(
+    (t, b) =>
+      t === 0 &&
+      f.load[b] > 0 &&
+      (arr.some((h) => !!h && h.beam === b) || puzzle.beams.some((bb, c) => c > 0 && bb.hang?.beam === b && f.load[c] > 0)),
+  );
+
   const placeOf = (i: number): { at: Pt; scale: number } => {
     if (drag?.item === i) return { at: drag.at, scale: 1 };
     const h = arr[i];
-    if (h) return { at: pieceAt(fr, h, radius(puzzle.pieces[i].weight), puzzle.pieces[i].kind === 'balloon'), scale: 1 };
+    if (h) return { at: pieceAt(fr, h, rOf(i), puzzle.pieces[i].kind === 'balloon'), scale: 1 };
     return trayAt(trayItems.indexOf(i), trayItems.length, view);
   };
 
@@ -206,19 +281,27 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
     return { x: pt.x, y: pt.y };
   };
 
+  /** The Bobble under a finger: generous touch areas, and the nearest one wins when they overlap. */
   const pieceUnder = (pt: Pt): number | null => {
-    for (let i = puzzle.pieces.length - 1; i >= 0; i--) {
+    let best: number | null = null;
+    let bestD = Infinity;
+    for (let i = 0; i < puzzle.pieces.length; i++) {
       const { at, scale } = placeOf(i);
-      if (Math.hypot(pt.x - at.x, pt.y - at.y) <= radius(puzzle.pieces[i].weight) * scale + 10) return i;
+      const r = rOf(i) * scale;
+      const d = Math.hypot(pt.x - at.x, pt.y - at.y);
+      if (d <= Math.max(r + 10, touch) && d - r < bestD) {
+        bestD = d - r;
+        best = i;
+      }
     }
-    return null;
+    return best;
   };
 
   const nearestHook = (pt: Pt, item: number): Hook | null => {
     const piece = puzzle.pieces[item];
-    const r = radius(piece.weight);
+    const r = rOf(item);
     let best: Hook | null = null;
-    let bestD = SNAP;
+    let bestD = Math.max(SNAP, 40 / px);
     for (const h of free) {
       const a = fr.hookAt(h);
       const c = pieceAt(fr, h, r, piece.kind === 'balloon');
@@ -234,8 +317,10 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
   const commit = (item: number, target: Hook | 'tray' | null) => {
     if (solved || !target) return;
     setHinted(null);
+    setPointed(null);
     if (target === 'tray') {
       if (arr[item]) {
+        setPast((p) => [...p, { arr }]);
         setArr(lift(arr, item));
         sound.pickUp();
       }
@@ -244,9 +329,11 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
     if (sameHook(arr[item], target)) return; // dropped back where it was: not a move
     const next = place(puzzle, arr, item, target);
     if (next !== arr) {
+      setPast((p) => [...p, { arr }]);
       setArr(next);
       setMoves((m) => m + 1);
-      sound.tock(puzzle.pieces[item].weight);
+      sound.tock(noteOf(item));
+      setTicks((t) => t.map((v, k) => (k === item ? v + 1 : v)));
     }
   };
 
@@ -300,41 +387,79 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
     }
   };
 
+  /** Hint, step 1: point at a Bobble that is in the wrong place. Free: no leaf is lost. */
+  const point = () => {
+    const h = hint(puzzle, arr);
+    if (!h) return;
+    setSelected(null);
+    setHinted(null);
+    setPointed(h.item);
+  };
+
+  /** Hint, step 2: show its hook and hang it there. This one counts as a hint. */
   const showMe = () => {
     const h = hint(puzzle, arr);
     if (!h) return;
+    setPointed(null);
     setHints((n) => n + 1);
     setMoves((m) => m + 1);
     setSelected(null);
     setHinted(h.item);
+    setPast((p) => [...p, { arr }]);
     setArr(place(puzzle, arr, h.item, h.hook));
-    sound.tock(puzzle.pieces[h.item].weight);
+    sound.tock(noteOf(h.item));
+    setTicks((t) => t.map((v, k) => (k === h.item ? v + 1 : v)));
   };
 
-  const startOver = () => {
-    setArr(emptyArrangement(puzzle));
+  const undo = () => {
+    if (!past.length || solved) return;
+    const s = past[past.length - 1];
+    setArr(s.arr);
+    if (s.moves !== undefined) setMoves(s.moves);
+    if (s.hints !== undefined) setHints(s.hints);
+    setPast(past.slice(0, -1));
     setSelected(null);
     setHinted(null);
+    setPointed(null);
+  };
+
+  /** Restart is a completely fresh try: moves and hints start again from zero. Undo can bring it all back. */
+  const startOver = () => {
+    if (arr.some((h) => h) || moves > 0 || hints > 0) setPast((p) => [...p, { arr, moves, hints }]);
+    setArr(emptyArrangement(puzzle));
+    setMoves(0);
+    setHints(0);
+    setSelected(null);
+    setHinted(null);
+    setPointed(null);
+    started.current = performance.now();
   };
 
   let status = '';
-  if (solved) status = 'Level! Everyone is happy.';
-  else if (level <= 3 && arr.every((h) => !h)) status = 'Drag a friend onto a hook, or tap them and then a hook.';
-  else if (trayItems.length) status = trayItems.length === 1 ? '1 friend left to hang' : `${trayItems.length} friends left to hang`;
+  if (solved) status = 'Balanced! Listen to it chime.';
+  else if (hinted !== null) status = 'Old Moss whispers: “Try this one there.”';
+  else if (pointed !== null) status = arr[pointed] ? 'Old Moss points: this Bobble wants a new place.' : 'Old Moss points: try this Bobble next.';
+  else if (level <= 3 && arr.every((h) => !h)) status = 'Drag a Bobble onto a hook, or tap it and then a hook.';
+  else if (level === 1 && trayItems.length) status = 'Now hang the other one so the branch hangs still.';
+  else if (trayItems.length) status = trayItems.length === 1 ? '1 Bobble left to hang' : `${trayItems.length} Bobbles left to hang`;
   else if (f.load.some((l) => l <= 0)) status = 'Something is floating away: it needs more weight than lift.';
   else {
     const b = f.torque.findIndex((t) => t !== 0);
-    if (b < 0) status = 'Twins want to hang on the same beam.';
-    else if (!nudge) status = 'Not level yet.';
+    if (b < 0) status = 'Twins want to share a branch.';
+    else if (!nudge) status = level <= 5 ? (f.torque[b] > 0 ? 'The right side pulls down. Move a Bobble closer to the middle, or one on the left further out.' : 'The left side pulls down. Move a Bobble closer to the middle, or one on the right further out.') : 'Not still yet.';
     else {
       const t = f.torque[b];
-      status = `${b === 0 ? 'Top beam' : 'Small beam'}: ${t > 0 ? 'right' : 'left'} side pushes ${Math.abs(t)} more.`;
+      status = `${b === 0 ? 'Top branch' : 'Little branch'}: ${t > 0 ? 'right' : 'left'} side pushes ${Math.abs(t)} more.`;
     }
   }
   if (settings.showMoves && !solved) status += ` · ${moves} ${moves === 1 ? 'move' : 'moves'}`;
 
   const active = drag?.item ?? selected;
+  const tutor: number | null = level === 1 && !solved && arr.every((h) => !h) && selected === null && !drag ? 0 : null;
   const dropTarget = drag ? nearestHook(drag.at, drag.item) : null;
+  /** Dropping on a taken hook swaps the two Bobbles: show that before the finger lets go. */
+  const swapWith = drag && dropTarget ? arr.findIndex((h, j) => j !== drag.item && sameHook(h, dropTarget)) : -1;
+  if (swapWith >= 0) status = 'Let go to swap these two Bobbles.';
   const order = puzzle.pieces.map((_, i) => i).sort((a, b) => (a === drag?.item ? 1 : 0) - (b === drag?.item ? 1 : 0));
 
   return (
@@ -364,30 +489,54 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
           return (
             <g key={`b${b}`}>
               <line className="string" x1={top.x} y1={top.y} x2={pv.x} y2={pv.y} />
+              <line className={b === 0 ? 'beam-shadow' : 'beam-shadow small'} x1={L.x} y1={L.y + 3} x2={R.x} y2={R.y + 3} />
               <line className={b === 0 ? 'beam' : 'beam small'} x1={L.x} y1={L.y} x2={R.x} y2={R.y} />
-              <circle className="pivot" cx={pv.x} cy={pv.y} r={b === 0 ? 6 : 4.5} />
+              <line className={b === 0 ? 'beam-hi' : 'beam-hi small'} x1={L.x} y1={L.y - 2} x2={R.x} y2={R.y - 2} />
+              <circle className="pivot" cx={pv.x} cy={pv.y} r={b === 0 ? 7 : 5} />
+              <circle className="pivot-hi" cx={pv.x - 1.8} cy={pv.y - 1.8} r={b === 0 ? 2.2 : 1.6} />
+              {steady[b] && (
+                <g
+                  className="steady"
+                  transform={'translate(' + pv.x + ' ' + (pv.y - (b === 0 ? 26 : 22) * tick) + ') scale(' + tick + ')'}
+                  aria-hidden="true"
+                >
+                  <circle r={b === 0 ? 10 : 8} />
+                  <path d={b === 0 ? 'M-4.5 0.5 L-1.2 3.8 L4.8 -3.2' : 'M-3.6 0.4 L-1 3 L3.8 -2.6'} />
+                </g>
+              )}
               {nudge && !solved && (
-                <text className="push" x={pv.x} y={pv.y - 14} textAnchor="middle">
+                <text className="push" x={pv.x} y={pv.y + 28} textAnchor="middle" style={{ fontSize: Math.max(15, 13 / px) }}>
                   {`${push[b].left} · ${push[b].right}`}
                 </text>
               )}
             </g>
           );
         })}
+        {chime.n > 0 && fr.pivots[chime.beam] && (
+          <g key={'chime' + chime.n} transform={'translate(' + fr.pivots[chime.beam].x + ' ' + fr.pivots[chime.beam].y + ')'} aria-hidden="true">
+            <circle className="chime-ring" r={12} />
+            <circle className="chime-ring late" r={12} />
+          </g>
+        )}
         {!solved &&
           free
             .filter((h) => !occupied.has(hookKey(h)))
             .map((h) => {
               const p = fr.hookAt(h);
-              return <circle key={`h${hookKey(h)}`} className="hook" cx={p.x} cy={p.y + 5} r={4.5} />;
+              return <circle key={`h${hookKey(h)}`} className="hook" cx={p.x} cy={p.y + 6} r={Math.max(6, 5 / px)} />;
             })}
+        {tutor !== null &&
+          free.map((h) => {
+            const p = fr.hookAt(h);
+            return <circle key={'t' + hookKey(h)} className="tutor-hook" cx={p.x} cy={p.y + 6} r={11} />;
+          })}
         {active !== null &&
           !solved &&
           free
             .filter((h) => !occupied.has(hookKey(h)))
             .map((h) => {
               const piece = puzzle.pieces[active];
-              const r = radius(piece.weight);
+              const r = rOf(active);
               const floats = piece.kind === 'balloon';
               const c = pieceAt(fr, h, r, floats);
               const hp = fr.hookAt(h);
@@ -399,6 +548,14 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
                 </g>
               );
             })}
+        {swapWith >= 0 && drag && dropTarget && (
+          <circle
+            className="ghost on swap"
+            cx={pieceAt(fr, dropTarget, rOf(drag.item), puzzle.pieces[drag.item].kind === 'balloon').x}
+            cy={pieceAt(fr, dropTarget, rOf(drag.item), puzzle.pieces[drag.item].kind === 'balloon').y}
+            r={rOf(drag.item)}
+          />
+        )}
         {puzzle.sleepers.map((s, k) => {
           const r = radius(s.weight);
           const c = pieceAt(fr, s.hook, r, false);
@@ -406,14 +563,14 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
           return (
             <g key={`s${k}`}>
               <line className="string" x1={hp.x} y1={hp.y} x2={c.x} y2={c.y - r} />
-              <Character x={c.x} y={c.y} r={r} weight={s.weight} kind="sleeper" mood={solved ? 'joy' : 'asleep'} />
+              <Character x={c.x} y={c.y} r={r} weight={s.weight} kind="sleeper" mood={solved ? 'joy' : 'asleep'} badgeMin={badgeMin} />
             </g>
           );
         })}
         {order.map((i) => {
           const piece = puzzle.pieces[i];
           const { at, scale } = placeOf(i);
-          const r = radius(piece.weight) * scale;
+          const r = rOf(i) * scale;
           const h = arr[i];
           const floats = piece.kind === 'balloon';
           const hp = h && drag?.item !== i ? fr.hookAt(h) : null;
@@ -421,20 +578,39 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
             <g key={`p${i}`}>
               {hp && <line className="string" x1={hp.x} y1={hp.y} x2={at.x} y2={floats ? at.y + r : at.y - r} />}
               {!hp && floats && <path className="string" fill="none" d={`M${at.x} ${at.y + r} q4 8 0 16 q-4 6 0 12`} />}
-              <Character
-                x={at.x}
-                y={at.y}
-                r={r}
-                weight={piece.weight}
-                kind={piece.kind}
-                mood={moodOf(i)}
-                revealed={solved}
-                ring={hinted === i ? 'hint' : selected === i ? 'selected' : null}
-                twin={piece.twin !== undefined}
-              />
+              <g key={'l' + ticks[i]} className={ticks[i] ? 'land' : undefined}>
+                <Character
+                  x={at.x}
+                  y={at.y}
+                  r={r}
+                  weight={piece.weight}
+                  kind={piece.kind}
+                  mood={moodOf(i)}
+                  revealed={solved}
+                  ring={!solved && (hinted === i || tutor === i || pointed === i) ? 'hint' : swapWith === i ? 'swap' : selected === i ? 'selected' : null}
+                  twin={pairOf(i)}
+                  badgeMin={badgeMin}
+                />
+              </g>
             </g>
           );
         })}
+        {solved && !still && (
+          <g transform={'translate(' + fr.pivots[0].x + ' ' + fr.pivots[0].y + ')'} aria-hidden="true">
+            {BURST.map(([dx, dy, rot, delay], k) => (
+              <image
+                key={k}
+                className="petal"
+                href={k % 3 === 0 ? '/art/fluent/leaf_fluttering_in_wind_3d.png' : '/art/fluent/cherry_blossom_3d.png'}
+                x={-13}
+                y={-13}
+                width={26}
+                height={26}
+                style={{ '--dx': dx + 'px', '--dy': dy + 'px', '--rot': rot + 'deg', animationDelay: delay + 'ms' } as CSSProperties}
+              />
+            ))}
+          </g>
+        )}
       </svg>
       {!settled && (
         <p className="status" aria-live="polite">
@@ -442,11 +618,14 @@ export function Play({ puzzle, level, world, settings, onSolved }: Props) {
         </p>
       )}
       <div className="controls" hidden={solved}>
-        <button onClick={() => setNudge(!nudge)} aria-pressed={nudge}>
-          Nudge
+        <button onClick={undo} disabled={!past.length}>
+          Undo
         </button>
-        <button onClick={showMe}>Show me</button>
-        <button onClick={startOver}>Start over</button>
+        <button onClick={pointed === null ? point : showMe}>{pointed === null ? 'Hint' : 'Show me'}</button>
+        <button onClick={onToggleGuide} aria-pressed={nudge} aria-label="Balance guide">
+          Guide
+        </button>
+        <button onClick={startOver}>Restart</button>
       </div>
     </div>
   );
