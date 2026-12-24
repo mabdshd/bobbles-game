@@ -90,6 +90,8 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const [ticks, setTicks] = useState<number[]>(() => puzzle.pieces.map(() => 0));
   const [chime, setChime] = useState<{ beam: number; n: number }>({ beam: 0, n: 0 });
   const [past, setPast] = useState<Snap[]>([]);
+  /** First tap on Restart: waiting 3 seconds for the second tap. */
+  const [sure, setSure] = useState(false);
   const ang = useRef<number[]>(puzzle.beams.map(() => 0));
   const vel = useRef<number[]>(puzzle.beams.map(() => 0));
   const wasLevel = useRef<boolean[]>(puzzle.beams.map(() => false));
@@ -105,6 +107,12 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    if (!sure) return;
+    const t = window.setTimeout(() => setSure(false), 3000);
+    return () => window.clearTimeout(t);
+  }, [sure]);
 
   useEffect(() => {
     const el = svgRef.current;
@@ -246,7 +254,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
 
   /** Screen pixels per drawing unit, so numbers and touch areas never get too small on crowded levels. */
   const px = box ? Math.min(box.w / view.w, box.h / view.h) : 1;
-  const badgeMin = 9.6 / px;
+  const badgeMin = 10.8 / px;
   const touch = 24 / px;
   const tick = Math.max(1, 0.9 / px);
   /** Branches that hang still right now get a small green tick, so players can see what is already right. */
@@ -290,8 +298,8 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
       const { at, scale } = placeOf(i);
       const r = rOf(i) * scale;
       const d = Math.hypot(pt.x - at.x, pt.y - at.y);
-      if (d <= Math.max(r + 10, touch) && d - r < bestD) {
-        bestD = d - r;
+      if (d <= Math.max(r + 10, touch) && d < bestD) {
+        bestD = d;
         best = i;
       }
     }
@@ -339,8 +347,12 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   };
 
   const dropAt = (pt: Pt, item: number) => {
-    const h = nearestHook(pt, item);
-    commit(item, h ?? (pt.y > view.trayTop ? 'tray' : null));
+    // Inside the tray, the tray always wins, even if a tipped branch has swung a hook close by.
+    if (pt.y > view.trayTop) {
+      commit(item, 'tray');
+      return;
+    }
+    commit(item, nearestHook(pt, item));
   };
 
   const onDown = (e: RPointerEvent<SVGSVGElement>) => {
@@ -424,6 +436,16 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     setPointed(null);
   };
 
+  /** Restart needs two taps, so a stray tap never wipes a puzzle. With nothing to lose, one tap is enough. */
+  const askRestart = () => {
+    if (sure || (!arr.some((h) => h) && moves === 0)) {
+      setSure(false);
+      startOver();
+      return;
+    }
+    setSure(true);
+  };
+
   /** Restart is a completely fresh try: moves and hints start again from zero. Undo can bring it all back. */
   const startOver = () => {
     if (arr.some((h) => h) || moves > 0 || hints > 0) setPast((p) => [...p, { arr, moves, hints }]);
@@ -438,6 +460,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
 
   let status = '';
   if (solved) status = 'Balanced! Listen to it chime.';
+  else if (sure) status = 'Tap again to start this level fresh.';
   else if (hinted !== null) status = 'Old Moss whispers: “Try this one there.”';
   else if (pointed !== null) status = arr[pointed] ? 'Old Moss points: this Bobble wants a new place.' : 'Old Moss points: try this Bobble next.';
   else if (level <= 3 && arr.every((h) => !h)) status = 'Drag a Bobble onto a hook, or tap it and then a hook.';
@@ -457,10 +480,10 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
 
   const active = drag?.item ?? selected;
   const tutor: number | null = level === 1 && !solved && arr.every((h) => !h) && selected === null && !drag ? 0 : null;
-  const dropTarget = drag ? nearestHook(drag.at, drag.item) : null;
+  const dropTarget = drag && drag.at.y <= view.trayTop ? nearestHook(drag.at, drag.item) : null;
   /** Dropping on a taken hook swaps the two Bobbles: show that before the finger lets go. */
   const swapWith = drag && dropTarget ? arr.findIndex((h, j) => j !== drag.item && sameHook(h, dropTarget)) : -1;
-  if (swapWith >= 0) status = 'Let go to swap these two Bobbles.';
+  if (swapWith >= 0) status = drag && arr[drag.item] ? 'Let go to swap these two Bobbles.' : 'Let go: the other Bobble goes back to the tray.';
   const order = puzzle.pieces.map((_, i) => i).sort((a, b) => (a === drag?.item ? 1 : 0) - (b === drag?.item ? 1 : 0));
 
   return (
@@ -626,7 +649,9 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
         <button onClick={onToggleGuide} aria-pressed={nudge} aria-label="Balance guide">
           Guide
         </button>
-        <button onClick={startOver}>Restart</button>
+        <button onClick={askRestart} className={sure ? 'confirm' : undefined} aria-label={sure ? 'Tap again to restart' : 'Restart'}>
+          {sure ? 'Tap again' : 'Restart'}
+        </button>
       </div>
     </div>
   );

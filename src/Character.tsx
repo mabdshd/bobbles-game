@@ -41,6 +41,8 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
   const gloss = `bg-${uid}`;
   const look = lookOf(weight);
   const parcel = kind === 'wrapped' && !revealed;
+  // Unopened parcels breathe and blink like a weight-5 Bobble, so even their animation keeps the secret.
+  const motion = parcel ? 5 : weight;
   const body = kind === 'balloon' ? BALLOON.body : parcel ? PARCEL.body : look.body;
   const ink = kind === 'balloon' ? BALLOON.ink : parcel ? PARCEL.ink : look.ink;
   const feature = kind === 'balloon' || parcel ? null : look.feature;
@@ -60,8 +62,8 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
           <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
         </radialGradient>
       </defs>
-      <g className="breathe" style={{ animationDelay: (-weight * 0.45) + 's' }}>
-      <g className={mood === 'joy' ? 'cheer' : undefined} style={{ animationDelay: `${weight * 70}ms` }}>
+      <g className="breathe" style={{ animationDelay: (-motion * 0.45) + 's' }}>
+      <g className={mood === 'joy' ? 'cheer' : undefined} style={{ animationDelay: `${motion * 70}ms` }}>
         {ring && <circle r={r + 6} className={ring === 'hint' ? 'ring-hint' : ring === 'swap' ? 'ring-swap' : 'ring-selected'} />}
         {feature === 'ears' && (
           <>
@@ -85,7 +87,7 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
           transform={`rotate(-30 ${-r * 0.36} ${-r * 0.52})`}
         />
         {feature && <Extras feature={feature} r={r} ink={ink} />}
-        <Face mood={mood} r={r} ink={ink} delay={weight * 0.7} />
+        <Face mood={mood} r={r} ink={ink} delay={motion * 0.7} />
         {twin === 1 ? (
           <Flower cx={r * 0.72} cy={-r * 0.82} s={r * 0.22} />
         ) : twin !== false && twin !== undefined ? (

@@ -14,7 +14,7 @@ export const isApp = Capacitor.isNativePlatform();
 /** Test builds show a "Send feedback" button in the menu. Set to false for the public release. */
 export const TESTING = true;
 
-const KEYS = ['bobbles.save', 'bobbles.settings', 'bobbles.log', 'bobbles.unfinished', 'bobbles.tester'];
+const KEYS = ['bobbles.save', 'bobbles.save.backup', 'bobbles.settings', 'bobbles.log', 'bobbles.unfinished', 'bobbles.tester'];
 
 /** Android can clear a web view's storage; the app's own storage survives. Copy anything missing back before the game starts. */
 export async function restoreSaved(): Promise<void> {

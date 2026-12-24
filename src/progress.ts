@@ -48,31 +48,56 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-/** Loads progress, keeping only records that make sense, so a damaged save never wipes everything. */
-export function loadSave(): Save {
-  const v = readJson(SAVE_KEY) as Partial<Save> | null;
-  if (!v || typeof v !== 'object') return { reached: 1, levels: {}, seen: [] };
+const SAVE_VERSION = 1;
+const BACKUP_KEY = 'bobbles.save.backup';
+
+/** A whole number of 0 or more. */
+function count(n: unknown): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0;
+}
+
+/** Turns stored data into a valid save, keeping only records that make sense. Null if it is unusable. */
+export function cleanSave(v: unknown): Save | null {
+  if (!v || typeof v !== 'object') return null;
+  const raw = v as { reached?: unknown; levels?: unknown; seen?: unknown };
+  if (!raw.levels || typeof raw.levels !== 'object') return null;
   const levels: Record<string, LevelRecord> = {};
-  if (v.levels && typeof v.levels === 'object') {
-    for (const [k, r] of Object.entries(v.levels)) {
-      const n = Number(k);
-      if (Number.isInteger(n) && n >= 1 && r && typeof r.leaves === 'number' && r.leaves >= 1 && r.leaves <= 3) {
-        levels[k] = { leaves: Math.round(r.leaves), bestMoves: typeof r.bestMoves === 'number' ? r.bestMoves : null };
-      }
-    }
+  let top = 0;
+  for (const [k, r] of Object.entries(raw.levels as Record<string, unknown>)) {
+    const n = Number(k);
+    const rec = r as Partial<LevelRecord> | null;
+    if (!Number.isInteger(n) || n < 1 || !rec || !count(rec.leaves) || rec.leaves < 1 || rec.leaves > 3) continue;
+    levels[String(n)] = { leaves: rec.leaves, bestMoves: count(rec.bestMoves) && rec.bestMoves > 0 ? rec.bestMoves : null };
+    top = Math.max(top, n);
   }
-  const reached = typeof v.reached === 'number' && Number.isFinite(v.reached) ? Math.max(1, Math.floor(v.reached)) : 1;
-  const seen = Array.isArray(v.seen) ? v.seen.filter((x): x is string => typeof x === 'string') : [];
+  const reached = Math.max(count(raw.reached) && raw.reached >= 1 ? raw.reached : 1, top + 1);
+  const seen = Array.isArray(raw.seen) ? raw.seen.filter((x): x is string => typeof x === 'string') : [];
   return { reached, levels, seen };
 }
 
-export function storeSave(s: Save): void {
-  writeJson(SAVE_KEY, s);
+/** Loads progress. If the save is damaged, the last good copy comes back, so the garden is never lost silently. */
+export function loadSave(): Save {
+  return cleanSave(readJson(SAVE_KEY)) ?? cleanSave(readJson(BACKUP_KEY)) ?? { reached: 1, levels: {}, seen: [] };
 }
 
+/** Saves progress, keeping the previous good save as a backup. */
+export function storeSave(s: Save): void {
+  const previous = cleanSave(readJson(SAVE_KEY));
+  if (previous && Object.keys(previous.levels).length > 0) writeJson(BACKUP_KEY, { ...previous, version: SAVE_VERSION });
+  writeJson(SAVE_KEY, { ...s, version: SAVE_VERSION });
+}
+
+/** Loads settings. Anything that is not a clear on/off value falls back to the default. */
 export function loadSettings(): Settings {
   const v = readJson(SETTINGS_KEY);
-  return v && typeof v === 'object' ? { ...DEFAULT_SETTINGS, ...(v as Partial<Settings>) } : { ...DEFAULT_SETTINGS };
+  const out: Settings = { ...DEFAULT_SETTINGS };
+  if (v && typeof v === 'object') {
+    for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
+      const x = (v as Record<string, unknown>)[key];
+      if (typeof x === 'boolean') out[key] = x;
+    }
+  }
+  return out;
 }
 
 export function storeSettings(s: Settings): void {
@@ -89,9 +114,11 @@ export interface Unfinished {
 
 export function loadUnfinished(): Unfinished | null {
   const v = readJson(UNFINISHED_KEY) as Partial<Unfinished> | null;
-  if (v && typeof v.level === 'number' && Array.isArray(v.arr) && typeof v.moves === 'number' && typeof v.hints === 'number') {
+  if (v && count(v.level) && v.level >= 1 && Array.isArray(v.arr) && count(v.moves) && count(v.hints)) {
     return v as Unfinished;
   }
+  // Anything else is damaged: forget it, so it can never be restored by mistake.
+  if (v !== null) storeUnfinished(null);
   return null;
 }
 
@@ -190,6 +217,8 @@ export function resetAll(): void {
   try {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(LOG_KEY);
+    localStorage.removeItem(BACKUP_KEY);
+    mirror(BACKUP_KEY, null);
     mirror(SAVE_KEY, null);
     mirror(LOG_KEY, null);
     localStorage.removeItem(UNFINISHED_KEY);

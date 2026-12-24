@@ -61,7 +61,7 @@ Balance the Bobbles to make it grow again."
   blossom (each Bobble hung about once; a little extra room on big levels).
 - Every solve is a success. Results never scold. A blossom tip appears only after a two-leaf solve.
 - Moves are hidden while playing and shown on the results card.
-- Restart is a fresh try (moves and hints back to zero). Undo never gives back a move,
+- Restart needs two taps, then gives a fresh try (moves and hints back to zero). Undo never gives back a move,
   but undoing a Restart puts everything back exactly.
 - Leaf titles (thresholds 0, 10, 30, 60, 100, 150, 210, 280, 360):
   Seedling, Sprout, Little Gardener, Branch Tender, Chime Listener, Grove Keeper,

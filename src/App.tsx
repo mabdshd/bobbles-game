@@ -611,7 +611,7 @@ export function App() {
               Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
             </p>
             <p className="small credits" onClick={tapVersion}>
-              Version 0.9.0 · Bobbles collects no data. Your progress stays on this phone, and feedback is only sent if you send it.
+              Version 0.9.0 · Nothing is sent off this phone unless you send feedback yourself. Your progress and play history stay here.
             </p>
             <button className="primary wide" onClick={closeOverlay}>
               Close

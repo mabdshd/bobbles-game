@@ -393,6 +393,8 @@ export const INTRO = {
   distance: fixed([{ reach: 2 }], [2, 4], 2),
   three: fixed([{ reach: 3 }], [1, 2, 3], 2),
   branch: fixed([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [1, 2, 3], 2),
+  /** Willow Boughs 2: the little branch hangs on the other side, further out. */
+  branch2: made([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: -1, dist: 2 } }], [bob(1), bob(2), bob(3)]),
   /** Hush Hollow 1: a sleepy 4 far out on the left. The 6 has one right hook. */
   hush1: made([{ reach: 3 }], [bob(6)], [{ hook: { beam: 0, side: -1, dist: 3 }, weight: 4 }]),
   /** Hush Hollow 2: a sleepy 6, balanced by a 3 and a 2. */
@@ -407,8 +409,8 @@ export const INTRO = {
   post2: made([{ reach: 3 }], [bob(4), bob(1), bob(3, { kind: 'wrapped' })]),
   /** Blossom Bridge 1: twins 1 and 2 fit together only on the little branch. */
   twins1: made([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [bob(1, { twin: 1 }), bob(2, { twin: 0 }), bob(3)]),
-  /** Blossom Bridge 2: twins 2 and 4, with a 3 and a 6. */
-  twins2: made([{ reach: 3 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [bob(2, { twin: 1 }), bob(4, { twin: 0 }), bob(3), bob(6)]),
+  /** Blossom Bridge 2: this time the twins share the top branch, while a 3 and a 6 balance the little one. */
+  twins2: made([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [bob(5, { twin: 1 }), bob(2, { twin: 0 }), bob(3), bob(6)]),
 };
 
 const FALLBACK: Puzzle = { ...INTRO.three, score: -1 };
@@ -495,7 +497,7 @@ export const WORLDS: World[] = [
   {
     id: 'branches',
     length: 25,
-    intro: [INTRO.branch],
+    intro: [INTRO.branch, INTRO.branch2],
     templates: [T(TWOS, 3), T(TWOS, 4), T(TWOS, 5), T(THREES, 5), T(THREES, 6)],
   },
   {
