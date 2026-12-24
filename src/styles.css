@@ -1167,23 +1167,6 @@ button[aria-pressed='true'] { background: #F3E7D3; box-shadow: inset 0 2px 0 rgb
 .howto-card h3 { margin: 2px 0 4px; font-size: 1.1rem; }
 .howto-card .intro-art { max-width: 220px; }
 
-/* ===== Batch 3a ===== */
-/* A compact results card that always fits, so the buttons never get cut off. */
-.sheet.result { max-height: 62dvh; padding: 14px 16px; }
-.sheet.result h2 { margin: 2px 0 4px; }
-.sheet.result p { margin-bottom: 6px; }
-.grew { margin: 0 auto 6px; }
-.grew-grove { width: 90px; }
-.grew-grove .plants { height: 50px; }
-.grew-grove .island { height: 34px; }
-.grew-grove .island-earth { height: 28px; }
-.lesson { display: inline-block; padding: 6px 14px; border-radius: 16px; background: #E4F1DC; color: #2F5A36 !important; font-weight: 800; }
-/* How to play */
-.howto { max-height: 86dvh; }
-.howto-card { margin: 10px 0; padding: 10px 12px 4px; border-radius: 18px; background: #F3ECDF; }
-.howto-card h3 { margin: 2px 0 4px; font-size: 1.1rem; }
-.howto-card .intro-art { max-width: 220px; }
-
 /* ===== Batch 3b ===== */
 /* A small green tick on every branch that already hangs still. */
 .steady circle { fill: #5E9E62; stroke: #FFFFFF; stroke-width: 2; }
@@ -1193,3 +1176,16 @@ button[aria-pressed='true'] { background: #F3E7D3; box-shadow: inset 0 2px 0 rgb
 .ghost.swap { fill: rgba(62, 127, 181, 0.16); stroke: #3E7FB5; }
 /* The Balance guide numbers stay readable on any background. */
 .push { fill: var(--ink); paint-order: stroke; stroke: rgba(255, 255, 255, 0.9); stroke-width: 4px; stroke-linejoin: round; }
+
+/* ===== Batch 4: phone app ===== */
+/* Android draws the app behind the status bar and the navigation bar, so keep content clear of both. */
+:root {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+.app { padding-top: calc(8px + var(--safe-top)); padding-bottom: calc(12px + var(--safe-bottom)); }
+.bar.on-sky { margin-top: calc(-8px - var(--safe-top)); padding-top: calc(8px + var(--safe-top)); }
+.scrim { padding-top: calc(12px + var(--safe-top)); padding-bottom: calc(12px + var(--safe-bottom)); }
+.sheet { bottom: calc(12px + var(--safe-bottom)); }
+.toast { bottom: calc(84px + var(--safe-bottom)); }
+html, body { overscroll-behavior: none; }

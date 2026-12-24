@@ -7,6 +7,7 @@ import { Character, type Mood } from './Character';
 import { TRAY_H, fitView, frame, pieceAt, pushes, radius, trayAt, viewFor, type Pt, type View } from './layout';
 import type { Settings, Unfinished } from './progress';
 import * as sound from './sound';
+import { tap } from './native';
 import { Scene, branchYAt } from './scenes';
 
 export interface Solve {
@@ -99,8 +100,8 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const svgRef = useRef<SVGSVGElement>(null);
   const still = prefersStill(settings.reduceMotion);
 
-  const buzz = (pattern: number | number[]) => {
-    if (settings.vibration) navigator.vibrate?.(pattern);
+  const buzz = (strong: boolean) => {
+    if (settings.vibration) tap(strong);
   };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -197,7 +198,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
       if (!reported.current) {
         reported.current = true;
         sound.tune(puzzle.pieces.map((p) => p.weight));
-        buzz([20, 60, 30]);
+        buzz(true);
         const payload: Solve = {
           moves,
           hints,
@@ -214,7 +215,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
       }
     } else if (newly) {
       sound.level();
-      buzz(10);
+      buzz(false);
     }
   });
 

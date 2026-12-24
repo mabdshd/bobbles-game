@@ -1,5 +1,6 @@
 /** Saving progress, settings, leaves, titles and the tester log (all on this phone only). */
 import type { Arrangement } from './engine/engine';
+import { mirror } from './native';
 
 export interface LevelRecord {
   leaves: number;
@@ -39,7 +40,9 @@ function readJson(key: string): unknown {
 
 function writeJson(key: string, value: unknown): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    const text = JSON.stringify(value);
+    localStorage.setItem(key, text);
+    mirror(key, text);
   } catch {
     // storage full or unavailable: keep playing
   }
@@ -99,6 +102,7 @@ export function storeUnfinished(u: Unfinished | null): void {
   }
   try {
     localStorage.removeItem(UNFINISHED_KEY);
+    mirror(UNFINISHED_KEY, null);
   } catch {
     // ignore
   }
@@ -186,7 +190,10 @@ export function resetAll(): void {
   try {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(LOG_KEY);
+    mirror(SAVE_KEY, null);
+    mirror(LOG_KEY, null);
     localStorage.removeItem(UNFINISHED_KEY);
+    mirror(UNFINISHED_KEY, null);
   } catch {
     // ignore
   }

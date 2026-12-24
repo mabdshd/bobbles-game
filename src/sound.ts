@@ -23,6 +23,13 @@ export function isMuted(): boolean {
   return muted;
 }
 
+/** The phone app went to the background (true) or came back (false). */
+export function setPaused(paused: boolean): void {
+  if (!ctx) return;
+  if (paused) void ctx.suspend();
+  else if (!muted) void ctx.resume();
+}
+
 /** A soft room echo, made from fading noise. */
 function impulse(a: AudioContext, seconds: number, decay: number): AudioBuffer {
   const len = Math.floor(a.sampleRate * seconds);

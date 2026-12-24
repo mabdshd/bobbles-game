@@ -13,6 +13,7 @@ import {
   FINAL_TITLE, storeSettings, storeUnfinished, titleFor, totalLeaves, type LevelRecord, type Save, type Settings, type Unfinished,
 } from './progress';
 import { setAmbience, setMuted } from './sound';
+import { TESTING, barsFor, mirror, shareText } from './native';
 
 const WORLD_NAMES = [...WORLD_TITLES, 'Starlit Sky'];
 
@@ -272,6 +273,16 @@ export function App() {
     else fallback();
   };
 
+  // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
+  const sendNotes = async () => {
+    const text =
+      'Bobbles 0.9.0 play notes\n' +
+      'Write what you enjoyed, or anything confusing, here:\n\n\n' +
+      'Reached level ' + save.reached + ' · ' + leaves + ' leaves · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
+      logText();
+    if (!(await shareText('Bobbles play notes', text))) copyLog();
+  };
+
   // Tapping the version line 5 times shows the tester tools (for playtests).
   const tapVersion = () => {
     const n = taps + 1;
@@ -280,6 +291,7 @@ export function App() {
       setTester(true);
       try {
         localStorage.setItem('bobbles.tester', '1');
+        mirror('bobbles.tester', '1');
       } catch {
         // ignore
       }
@@ -324,6 +336,10 @@ export function App() {
   const playBg = 'linear-gradient(' + scenePal.sky + ' 0, ' + scenePal.sky + ' 100px, ' + (playNight ? '#3A4670' : '#FFFFFF') + ' 160px)';
   const branchPal = paletteOf(branch);
   const branchBg = 'linear-gradient(' + branchPal.sky + ' 0, ' + branchPal.sky + ' 100px, #FFFFFF 160px)';
+  // Dark status-bar icons on our light screens, light icons on the night ones.
+  useEffect(() => {
+    barsFor(screen === 'play' ? playNight : screen === 'home' && tod === 'night');
+  }, [screen, playNight, tod]);
   const pct = upcoming ? Math.round(((leaves - title.at) / (upcoming.at - title.at)) * 100) : 100;
 
   const pill = (
@@ -583,6 +599,11 @@ export function App() {
                 <button onClick={reset}>Reset progress</button>
               </div>
             )}
+            {TESTING && (
+              <button className="wide" onClick={sendNotes}>
+                Send feedback to the maker
+              </button>
+            )}
             <button className="wide" onClick={() => openOverlay('howto')}>
               How to play
             </button>
@@ -590,7 +611,7 @@ export function App() {
               Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
             </p>
             <p className="small credits" onClick={tapVersion}>
-              Version 0.9 · Bobbles collects no data. Your progress stays on this phone.
+              Version 0.9.0 · Bobbles collects no data. Your progress stays on this phone, and feedback is only sent if you send it.
             </p>
             <button className="primary wide" onClick={closeOverlay}>
               Close
