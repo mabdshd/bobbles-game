@@ -4,7 +4,6 @@ import { specialOf } from './engine/specials';
 import { puzzleFor } from './campaign';
 import { Home, Island, Plants, WORLD_TITLES, growthText, plantsFor, stageOf, timeOfDay } from './Home';
 import { paletteOf } from './scenes';
-import { backdropFor } from './art';
 import { BranchView, worldStart } from './BranchView';
 import { IntroArt, introFor, introsUpTo } from './intros';
 import { Character } from './Character';
@@ -76,9 +75,7 @@ function Switch({ label, on, onClick }: { label: string; on: boolean; onClick: (
   return (
     <button role="switch" aria-checked={on} className="switch" onClick={onClick}>
       <span>{label}</span>
-      <span className={on ? 'knob on' : 'knob'} aria-hidden="true">
-        {on ? 'On' : 'Off'}
-      </span>
+      <span className={on ? 'knob on' : 'knob'} aria-hidden="true" />
     </button>
   );
 }
@@ -315,7 +312,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.14.0 play notes\n' +
+      'Bobbles 0.15.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText();
@@ -375,7 +372,6 @@ export function App() {
   const scenePal = paletteOf(info.world);
   const playNight = info.world >= 6;
   const playBg = 'linear-gradient(' + scenePal.sky + ' 0, ' + scenePal.sky + ' 100px, ' + (playNight ? '#3A4670' : '#FFFFFF') + ' 160px)';
-  const playArt = backdropFor(info.world);
   const branchPal = paletteOf(branch);
   const branchBg = 'linear-gradient(' + branchPal.sky + ' 0, ' + branchPal.sky + ' 100px, #FFFFFF 160px)';
   // Dark status-bar icons on our light screens, light icons on the night ones.
@@ -424,7 +420,7 @@ export function App() {
   const lesson = result ? (level === 1 ? 'Same weight, same distance: perfectly still.' : level === 2 ? 'The little one balanced the big one by sitting further out.' : '') : '';
 
   return (
-    <main className={(settings.reduceMotion ? 'app still' : 'app') + (screen === 'play' && playNight ? ' play-night' : '') + ' grove-' + Math.min(6, ambienceWorld)} style={screen === 'play' ? { background: playArt ? '#F7D9C4 url(' + playArt.src + ') center top / cover no-repeat' : playBg } : screen === 'branch' ? { background: branchBg } : undefined}>
+    <main className={(settings.reduceMotion ? 'app still' : 'app') + (screen === 'play' && playNight ? ' play-night' : '') + ' grove-' + Math.min(6, ambienceWorld)} style={screen === 'play' ? { background: playBg } : screen === 'branch' ? { background: branchBg } : undefined}>
       {screen === 'home' && (
         <>
           <header className={'bar on-sky tod-' + tod + (tod === 'night' ? ' night' : '')}>
@@ -618,17 +614,15 @@ export function App() {
             <div className="meet">
               {LOOKS.map((look, k) => (
                 <div key={look.name} className="meet-card">
-                  <svg viewBox="-34 -46 68 80" width="64" height="74" aria-hidden="true">
-                    <Character x={0} y={0} r={15 + k} weight={k + 1} kind="plain" mood="calm" badge={false} />
+                  <svg viewBox="-30 -42 60 72" width="60" height="72" aria-hidden="true">
+                    <Character x={0} y={0} r={15 + k} weight={k + 1} kind="plain" mood="calm" />
                   </svg>
                   <b>{look.name}</b>
-                  <span>
-                    {look.trait}, weighs {k + 1}
-                  </span>
+                  <span>{look.trait}</span>
                 </div>
               ))}
             </div>
-            {save.reached <= CAMPAIGN && <p className="small">More to discover as the garden grows.</p>}
+            {save.reached <= CAMPAIGN && <p className="small more">More to discover as the garden grows.</p>}
             <button className="primary wide" onClick={closeOverlay}>
               Close
             </button>
@@ -679,7 +673,7 @@ export function App() {
               Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
             </p>
             <p className="small credits" onClick={tapVersion}>
-              Version 0.14.0. Nothing is sent off this phone unless you send feedback yourself. Your progress and play history stay here.
+              Version 0.15.0. Nothing is sent off this phone unless you send feedback yourself. Your progress and play history stay here.
             </p>
             <button className="primary wide" onClick={closeOverlay}>
               Close

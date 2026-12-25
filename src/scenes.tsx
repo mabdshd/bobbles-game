@@ -181,7 +181,8 @@ export function Scene({ v, world }: { v: View; world: number }) {
       )}
       {pal.sun === 'high' && <image href={`${ART}sun_3d.png`} x={v.x + v.w * 0.84 - s / 2} y={v.y + 6} width={s} height={s} />}
       {pal.sun === 'low' && (
-        <image href={`${ART}sun_3d.png`} x={v.x + v.w * 0.16 - s * 0.8} y={v.y + v.h * 0.66 - s * 0.8} width={s * 1.6} height={s * 1.6} opacity={0.95} />
+        // The setting sun sinks into the cloud sea on the right, clear of the far islands (they are see-through).
+        <image href={`${ART}sun_3d.png`} x={v.x + v.w * 0.66 - s * 0.8} y={v.trayTop - v.w * 0.14 - s * 0.8} width={s * 1.6} height={s * 1.6} opacity={0.95} />
       )}
       <DistantIslands v={v} night={pal.night} />
       <CloudSea v={v} night={pal.night} />

@@ -10,7 +10,6 @@ import * as sound from './sound';
 import { tap } from './native';
 import { mayOffer, offerWait, type OfferResult } from './guide';
 import { Scene, branchYAt } from './scenes';
-import { backdropFor, branchScreenY } from './art';
 
 export interface Solve {
   moves: number;
@@ -133,8 +132,6 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const press = useRef<{ item: number | null; start: Pt; moved: boolean } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const still = prefersStill(settings.reduceMotion);
-  /** This grove's paper-cut background, if it has one yet. */
-  const art = backdropFor(world);
 
   const buzz = (strong: boolean) => {
     if (settings.vibration) tap(strong);
@@ -567,23 +564,12 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const swapWith = drag && dropTarget ? arr.findIndex((h, j) => j !== drag.item && sameHook(h, dropTarget)) : -1;
   if (swapWith >= 0) status = drag && arr[drag.item] ? 'Let go to swap these two Bobbles.' : 'Let go: the other Bobble goes back to the tray.';
   const order = puzzle.pieces.map((_, i) => i).sort((a, b) => (a === drag?.item ? 1 : 0) - (b === drag?.item ? 1 : 0));
-  /** On a paper background, the top thread ties onto the paper branch: find where it is, in drawing units. */
-  let artTop = view.y;
-  if (art) {
-    const el = svgRef.current;
-    const host = el?.closest('.app');
-    const m = el?.getScreenCTM();
-    if (el && host && m) {
-      const r = host.getBoundingClientRect();
-      artTop = new DOMPoint(0, r.top + branchScreenY(art, r)).matrixTransform(m.inverse()).y;
-    }
-  }
 
   return (
     <div className="play">
       <svg
         ref={svgRef}
-        className={art ? 'stage on-art' : 'stage'}
+        className="stage"
         viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={onDown}
@@ -596,17 +582,16 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
         role="img"
         aria-label={`Level ${level}. ${status}`}
       >
-        {!art && <Scene v={view} world={world} />}
+        <Scene v={view} world={world} />
         {!settled && <rect className="tray" x={view.x} y={view.trayTop} width={view.w} height={TRAY_H} rx={20} />}
         {puzzle.beams.map((beam, b) => {
           const pv = fr.pivots[b];
           const L = fr.hookAt({ beam: b, side: -1, dist: beam.reach + 0.35 });
           const R = fr.hookAt({ beam: b, side: 1, dist: beam.reach + 0.35 });
-          const top = b === 0 || !beam.hang ? { x: pv.x, y: art ? artTop : branchYAt(view, pv.x) } : fr.hookAt(beam.hang);
+          const top = b === 0 || !beam.hang ? { x: pv.x, y: branchYAt(view, pv.x) } : fr.hookAt(beam.hang);
           return (
             <g key={`b${b}`}>
               <line className="string" x1={top.x} y1={top.y} x2={pv.x} y2={pv.y} />
-              {art && (b === 0 || !beam.hang) && <circle className="knot" cx={top.x} cy={top.y} r={3} />}
               <line className={b === 0 ? 'beam-shadow' : 'beam-shadow small'} x1={L.x} y1={L.y + 3} x2={R.x} y2={R.y + 3} />
               <line className={b === 0 ? 'beam' : 'beam small'} x1={L.x} y1={L.y} x2={R.x} y2={R.y} />
               <line className={b === 0 ? 'beam-hi' : 'beam-hi small'} x1={L.x} y1={L.y - 2} x2={R.x} y2={R.y - 2} />
