@@ -9,7 +9,7 @@ import { Character } from './Character';
 import { radius } from './layout';
 import { Play, type Solve } from './Play';
 import {
-  addLog, finishedAll, goldenMoves, leavesFor, loadSave, loadSettings, loadUnfinished, logText, nextTitle, resetAll, storeSave,
+  addLog, finishedAll, goldenMoves, leavesFor, loadDeclines, loadSave, loadSettings, loadUnfinished, logText, nextTitle, resetAll, storeDeclines, storeSave,
   FINAL_TITLE, storeSettings, storeUnfinished, titleFor, totalLeaves, type LevelRecord, type Save, type Settings, type Unfinished,
 } from './progress';
 import { setAmbience, setMuted } from './sound';
@@ -97,6 +97,7 @@ function MenuIcon() {
 export function App() {
   const [save, setSave] = useState<Save>(loadSave);
   const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [declines, setDeclines] = useState<number>(loadDeclines);
   const [screen, setScreen] = useState<Screen>('home');
   const [branch, setBranch] = useState(0);
   const [level, setLevel] = useState<number>(() => loadSave().reached);
@@ -248,7 +249,7 @@ export function App() {
     const after = titleFor(totalLeaves(next), finishedAll(next, CAMPAIGN)).name;
     update(next);
     storeUnfinished(null);
-    addLog({ level, seconds: r.seconds, moves: r.moves, hints: r.hints, leaves: earned, at: new Date().toISOString() });
+    addLog({ level, seconds: r.seconds, moves: r.moves, hints: r.hints, leaves: earned, guide: r.guide, offer: r.offer, at: new Date().toISOString() });
     if (after !== before) setCheer(after);
     setResult({
       leaves: earned,
@@ -266,6 +267,17 @@ export function App() {
 
   const toggle = (key: keyof Settings) => setSettings((s) => ({ ...s, [key]: !s[key] }));
 
+  // Old Moss's Guide offer: yes turns Guide on for good (it can be switched off any time); "Not now" is counted.
+  const guideOffer = (accepted: boolean) => {
+    if (accepted) {
+      setSettings((s) => ({ ...s, guide: true }));
+      return;
+    }
+    const n = declines + 1;
+    setDeclines(n);
+    storeDeclines(n);
+  };
+
   const copyLog = () => {
     const text = logText();
     const fallback = () => window.prompt('Copy the tester log:', text);
@@ -276,9 +288,9 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.9.0 play notes\n' +
+      'Bobbles 0.9.1 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
-      'Reached level ' + save.reached + ' · ' + leaves + ' leaves · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
+      'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText();
     if (!(await shareText('Bobbles play notes', text))) copyLog();
   };
@@ -303,6 +315,7 @@ export function App() {
     if (!window.confirm('Erase all progress, leaves and titles?')) return;
     resetAll();
     setSave(loadSave());
+    setDeclines(0);
     setResult(null);
     setCheer(null);
     setRound(0);
@@ -447,7 +460,7 @@ export function App() {
             </div>
             {pill}
           </header>
-          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} />
+          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} />
         </>
       )}
 
@@ -611,7 +624,7 @@ export function App() {
               Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
             </p>
             <p className="small credits" onClick={tapVersion}>
-              Version 0.9.0 · Nothing is sent off this phone unless you send feedback yourself. Your progress and play history stay here.
+              Version 0.9.1 · Nothing is sent off this phone unless you send feedback yourself. Your progress and play history stay here.
             </p>
             <button className="primary wide" onClick={closeOverlay}>
               Close

@@ -8,6 +8,7 @@ import { TRAY_H, fitView, frame, pieceAt, pushes, radius, trayAt, viewFor, type 
 import type { Settings, Unfinished } from './progress';
 import * as sound from './sound';
 import { tap } from './native';
+import { mayOffer, offerWait, type OfferResult } from './guide';
 import { Scene, branchYAt } from './scenes';
 
 export interface Solve {
@@ -16,6 +17,10 @@ export interface Solve {
   helped: boolean;
   seconds: number;
   arr: Arrangement;
+  /** The Balance guide was on at some point during this solve. */
+  guide: boolean;
+  /** What happened to Old Moss's Guide offer on this level ('' if it never came). */
+  offer: OfferResult;
 }
 
 /** One Undo step. A Restart also remembers the moves and hints, so undoing it puts everything back. */
@@ -39,6 +44,10 @@ interface Props {
   resume?: Unfinished | null;
   /** Called after every change, so an unfinished level can be continued later. */
   onProgress: (p: Omit<Unfinished, 'level'>) => void;
+  /** How many times the player has said "Not now" to Old Moss's Guide offer (he stops asking after 3). */
+  declines: number;
+  /** The player answered the Guide offer: true = turn Guide on, false = not now. */
+  onGuideOffer: (accepted: boolean) => void;
 }
 
 const MAX_ANGLE = 0.28;
@@ -72,7 +81,7 @@ function tiltOf(t: number): number {
   return Math.sign(t) * Math.max(MIN_ANGLE, MAX_ANGLE * Math.tanh(Math.abs(t) / SOFT));
 }
 
-export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress }: Props) {
+export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress, declines, onGuideOffer }: Props) {
   // Continue where the player left off, but only if the saved arrangement really fits this level.
   const resumed = resume && validArrangement(puzzle, resume.arr) && !isSolved(puzzle, resume.arr) ? resume : null;
   const [arr, setArr] = useState<Arrangement>(() => (resumed ? resumed.arr : emptyArrangement(puzzle)));
@@ -92,6 +101,10 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const [past, setPast] = useState<Snap[]>([]);
   /** First tap on Restart: waiting 3 seconds for the second tap. */
   const [sure, setSure] = useState(false);
+  /** Old Moss's Guide offer: waiting to see if the player gets stuck, showing, or done for this level. */
+  const [offer, setOffer] = useState<'waiting' | 'showing' | 'done'>('waiting');
+  const offerResult = useRef<OfferResult>('');
+  const usedGuide = useRef(settings.guide);
   const ang = useRef<number[]>(puzzle.beams.map(() => 0));
   const vel = useRef<number[]>(puzzle.beams.map(() => 0));
   const wasLevel = useRef<boolean[]>(puzzle.beams.map(() => false));
@@ -107,6 +120,11 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // Remember if Guide was on at any moment of this try (runs before the solve check below).
+  useEffect(() => {
+    if (nudge) usedGuide.current = true;
+  }, [nudge]);
 
   useEffect(() => {
     if (!sure) return;
@@ -213,6 +231,8 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
           helped: hints > 0,
           seconds: Math.round((performance.now() - started.current) / 1000),
           arr,
+          guide: usedGuide.current || nudge,
+          offer: offerResult.current,
         };
         // Save straight away, so leaving during the celebration never loses the solve.
         onSolved(payload);
@@ -231,6 +251,28 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   useEffect(() => {
     if (!solved) onProgress({ arr, moves, hints });
   }, [arr, moves, hints, solved]);
+
+  // Stuck for a while? Old Moss offers the Balance guide, once per level, and stops asking after 3 "Not now"s.
+  const canOffer = offer === 'waiting' && mayOffer({ level, bobbles: puzzle.pieces.length, moves, guideOn: nudge, declines, solved });
+  useEffect(() => {
+    if (!canOffer) return;
+    const t = window.setTimeout(() => {
+      offerResult.current = 'shown';
+      setOffer('showing');
+    }, offerWait(performance.now() - started.current));
+    return () => window.clearTimeout(t);
+  }, [canOffer]);
+  const showOffer = offer === 'showing' && !nudge && !solved;
+  const acceptGuide = () => {
+    offerResult.current = 'accepted';
+    setOffer('done');
+    onGuideOffer(true);
+  };
+  const declineGuide = () => {
+    offerResult.current = 'declined';
+    setOffer('done');
+    onGuideOffer(false);
+  };
 
   const fr = frame(puzzle, angles);
   const trayItems = arr.flatMap((h, i) => (h ? [] : [i]));
@@ -456,11 +498,13 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     setHinted(null);
     setPointed(null);
     started.current = performance.now();
+    usedGuide.current = nudge;
   };
 
   let status = '';
   if (solved) status = 'Balanced! Listen to it chime.';
   else if (sure) status = 'Tap again to start this level fresh.';
+  else if (showOffer) status = 'Old Moss: “Want to see how hard each side pulls?”';
   else if (hinted !== null) status = 'Old Moss whispers: “Try this one there.”';
   else if (pointed !== null) status = arr[pointed] ? 'Old Moss points: this Bobble wants a new place.' : 'Old Moss points: try this Bobble next.';
   else if (level <= 3 && arr.every((h) => !h)) status = 'Drag a Bobble onto a hook, or tap it and then a hook.';
@@ -641,12 +685,20 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
           {status}
         </p>
       )}
+      {showOffer && (
+        <div className="offer">
+          <button className="primary" onClick={acceptGuide}>
+            Turn on Guide
+          </button>
+          <button onClick={declineGuide}>Not now</button>
+        </div>
+      )}
       <div className="controls" hidden={solved}>
         <button onClick={undo} disabled={!past.length}>
           Undo
         </button>
         <button onClick={pointed === null ? point : showMe}>{pointed === null ? 'Hint' : 'Show me'}</button>
-        <button onClick={onToggleGuide} aria-pressed={nudge} aria-label="Balance guide">
+        <button onClick={showOffer ? acceptGuide : onToggleGuide} aria-pressed={nudge} aria-label="Balance guide" className={showOffer ? 'glow' : undefined}>
           Guide
         </button>
         <button onClick={askRestart} className={sure ? 'confirm' : undefined} aria-label={sure ? 'Tap again to restart' : 'Restart'}>

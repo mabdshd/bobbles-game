@@ -1195,3 +1195,11 @@ html, body { overscroll-behavior: none; }
 .sheet.result .controls { position: sticky; bottom: 0; z-index: 1; padding-top: 8px; background: var(--card); }
 /* Restart waits for a second tap. */
 .play .controls button.confirm { background: #FBE3C8; box-shadow: 0 3px 0 #E7B98C; }
+
+/* Batch 5.1: Old Moss offers the Balance guide */
+.offer { display: flex; gap: 10px; justify-content: center; margin: -4px 16px 10px; }
+.offer button { min-height: 48px; }
+.controls button.glow { animation: guide-glow 1.6s ease-in-out infinite; }
+@keyframes guide-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(226, 179, 60, 0); } 50% { box-shadow: 0 0 0 6px rgba(226, 179, 60, 0.45); } }
+.still .controls button.glow { animation: none; box-shadow: 0 0 0 3px rgba(226, 179, 60, 0.6); }
+@media (prefers-reduced-motion: reduce) { .controls button.glow { animation: none; box-shadow: 0 0 0 3px rgba(226, 179, 60, 0.6); } }

@@ -27,6 +27,7 @@ const SAVE_KEY = 'bobbles.save';
 const SETTINGS_KEY = 'bobbles.settings';
 const LOG_KEY = 'bobbles.log';
 const UNFINISHED_KEY = 'bobbles.unfinished';
+const DECLINES_KEY = 'bobbles.guide.declined';
 
 export const DEFAULT_SETTINGS: Settings = { sound: true, vibration: true, reduceMotion: false, showMoves: false, ambience: true, guide: false };
 
@@ -102,6 +103,16 @@ export function loadSettings(): Settings {
 
 export function storeSettings(s: Settings): void {
   writeJson(SETTINGS_KEY, s);
+}
+
+/** How many times the player said "Not now" to Old Moss's Guide offer. */
+export function loadDeclines(): number {
+  const v = readJson(DECLINES_KEY);
+  return count(v) ? v : 0;
+}
+
+export function storeDeclines(n: number): void {
+  writeJson(DECLINES_KEY, n);
 }
 
 /** The latest level the player left unfinished. Only one is kept, so storage never fills up. */
@@ -195,6 +206,10 @@ export interface LogEntry {
   moves: number;
   hints: number;
   leaves: number;
+  /** Guide was on at some point during the solve (missing in older entries). */
+  guide?: boolean;
+  /** Old Moss's Guide offer on this level: shown, accepted or declined ('' or missing if it never came). */
+  offer?: string;
   at: string;
 }
 
@@ -209,8 +224,10 @@ export function addLog(e: LogEntry): void {
 export function logText(): string {
   const list = readJson(LOG_KEY);
   const entries = Array.isArray(list) ? (list as LogEntry[]) : [];
-  const rows = entries.map((e) => [e.level, e.seconds, e.moves, e.hints, e.leaves, e.at].join(','));
-  return ['level,seconds,moves,hints,leaves,at', ...rows].join('\n');
+  const rows = entries.map((e) =>
+    [e.level, e.seconds, e.moves, e.hints, e.leaves, e.guide === undefined ? '' : e.guide ? 1 : 0, e.offer ?? '', e.at].join(','),
+  );
+  return ['level,seconds,moves,hints,leaves,guide,offer,at', ...rows].join('\n');
 }
 
 export function resetAll(): void {
@@ -221,6 +238,8 @@ export function resetAll(): void {
     mirror(BACKUP_KEY, null);
     mirror(SAVE_KEY, null);
     mirror(LOG_KEY, null);
+    localStorage.removeItem(DECLINES_KEY);
+    mirror(DECLINES_KEY, null);
     localStorage.removeItem(UNFINISHED_KEY);
     mirror(UNFINISHED_KEY, null);
   } catch {

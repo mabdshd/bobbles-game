@@ -23,7 +23,7 @@ const INTROS: Record<number, Intro> = {
   21: {
     id: 'branches',
     title: 'Willow Boughs',
-    text: 'Now mobiles hang from mobiles. A little branch pushes like one Bobble as heavy as everyone on it. Make every branch hang still.',
+    text: 'Now mobiles hang from mobiles. A little branch pushes like one Bobble as heavy as everyone on it. Make every branch hang still. Old Moss’s tip: tap Guide to see how hard each side pushes.',
     cast: [
       { weight: 1, kind: 'plain', mood: 'joy' },
       { weight: 3, kind: 'plain', mood: 'calm' },
