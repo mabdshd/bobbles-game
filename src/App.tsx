@@ -111,6 +111,7 @@ export function App() {
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [tester, setTester] = useState<boolean>(() => {
+    if (!TESTING) return false;
     try {
       return localStorage.getItem('bobbles.tester') === '1';
     } catch {
@@ -161,6 +162,18 @@ export function App() {
 
   const puzzle = puzzleFor(level);
   const info = levelInfo(level);
+
+  // Keep the recent Starlit Sky puzzle history in native storage too, so Android
+  // can restore its no-repeat history if the WebView's local storage is cleared.
+  useEffect(() => {
+    if (level <= STARLIT) return;
+    try {
+      const value = localStorage.getItem('bobbles.starlit.puzzles');
+      if (value !== null) mirror('bobbles.starlit.puzzles', value);
+    } catch {
+      // The game remains playable if browser storage is unavailable.
+    }
+  }, [level]);
   const world = WORLDS[info.world];
   const record = save.levels[level] as LevelRecord | undefined;
   const unfinished = loadUnfinished();
@@ -312,7 +325,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.15.0 play notes\n' +
+      'Bobbles 0.15.1 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText();
@@ -321,6 +334,7 @@ export function App() {
 
   // Tapping the version line 5 times shows the tester tools (for playtests).
   const tapVersion = () => {
+    if (!TESTING) return;
     const n = taps + 1;
     setTaps(n);
     if (n >= 5 && !tester) {
@@ -673,7 +687,7 @@ export function App() {
               Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
             </p>
             <p className="small credits" onClick={tapVersion}>
-              Version 0.15.0. Nothing is sent off this phone unless you send feedback yourself. Your progress and play history stay here.
+              Version 0.15.1. Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.
             </p>
             <button className="primary wide" onClick={closeOverlay}>
               Close

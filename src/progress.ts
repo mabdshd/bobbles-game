@@ -1,4 +1,4 @@
-/** Saving progress, settings, leaves, titles and the tester log (all on this phone only). */
+/** Saving progress, settings, leaves, titles and the tester log locally; Android backup follows device settings. */
 import { STARLIT, type Arrangement } from './engine/engine';
 import { mirror } from './native';
 

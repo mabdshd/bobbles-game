@@ -1,3 +1,5 @@
+> **Historical note:** This log records changes from an earlier development snapshot. It is not the current specification. The current release is 0.15.0 with a 100-level campaign (12, 16, 16, 18, 18 and 20 levels across the six groves). The thinker is Pebble, and current leaf-title thresholds are 0, 8, 20, 40, 70, 110, 160, 210 and 260. Use `STORY.md` and the current source code for shipped behavior; older 160-level and 0.9.0 references below are obsolete.
+
 # Changes since the first expert review (numbers match that review)
 
 ## Fixed

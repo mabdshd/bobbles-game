@@ -1,3 +1,5 @@
+ARCHIVED OUTPUT: This test log is from Bobbles 0.9.0 and an older 160-level campaign. It is not evidence that version 0.15.0 passes. Run the current npm test and npm run build commands to verify the current source.
+
 
 > bobbles@0.9.0 test
 > vitest run

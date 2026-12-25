@@ -1,7 +1,7 @@
 {
   "name": "bobbles",
   "private": true,
-  "version": "0.15.0",
+  "version": "0.15.1",
   "type": "module",
   "description": "A calm balance puzzle: hang the Bobbles and bring a sky garden back to life.",
   "license": "UNLICENSED",
@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "android": "npm run build && cap sync android && cap open android",
     "levels": "tsx scripts/make-levels.mjs",
-    "report": "tsx scripts/level-report.mjs"
+    "report": "tsx scripts/level-report.mjs",
+    "build:test": "VITE_TESTING=true npm run build"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
