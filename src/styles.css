@@ -1363,3 +1363,13 @@ button.primary { outline: none; }
 .meet-card { padding: 0 2px 6px; }
 .meet-card span { display: block; }
 .meet-card span::first-letter { text-transform: uppercase; }
+
+/* ===== Batch 8A.3: steady numbers and readable text everywhere ===== */
+/* Numbers that change keep the same width, so nothing shifts (where the font has tabular digits) */
+.pill, .title h1, .status, .push, .level-tag-num, .vine-num, .sheet .small { font-variant-numeric: tabular-nums; }
+/* Contrast: every piece of text reaches at least 4.5:1 against what is behind it */
+.brand-sub { opacity: 1; color: #4A556E; }
+.grew-text { color: #3F7350 !important; }
+.credits { opacity: 1; }
+.grove.locked .grove-label { opacity: 1; }
+.vine-num.faint { fill: var(--muted); }

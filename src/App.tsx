@@ -325,7 +325,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.15.1 play notes\n' +
+      'Bobbles 0.15.2 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText();
@@ -687,7 +687,7 @@ export function App() {
               Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
             </p>
             <p className="small credits" onClick={tapVersion}>
-              Version 0.15.1. Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.
+              Version 0.15.2. Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.
             </p>
             <button className="primary wide" onClick={closeOverlay}>
               Close
