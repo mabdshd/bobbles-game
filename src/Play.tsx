@@ -10,6 +10,7 @@ import * as sound from './sound';
 import { tap } from './native';
 import { mayOffer, offerWait, type OfferResult } from './guide';
 import { Scene, branchYAt } from './scenes';
+import { backdropFor, branchScreenY } from './art';
 
 export interface Solve {
   moves: number;
@@ -48,6 +49,8 @@ interface Props {
   declines: number;
   /** The player answered the Guide offer: true = turn Guide on, false = not now. */
   onGuideOffer: (accepted: boolean) => void;
+  /** This level is a world's finale: a bigger celebration. */
+  finale?: boolean;
 }
 
 const MAX_ANGLE = 0.28;
@@ -66,6 +69,22 @@ const BURST: [number, number, number, number][] = [
   [-50, 90, -140, 150], [50, 95, 180, 110], [130, 55, -220, 140], [0, -110, 120, 170],
 ];
 
+/** A finale's bigger burst: the usual one, then a wider second wave. */
+const FINALE_BURST: [number, number, number, number][] = [
+  ...BURST,
+  ...BURST.map(([dx, dy, rot, delay]): [number, number, number, number] => [dx * 1.5, dy * 1.5, -rot, delay + 350]),
+];
+
+/** Each grove's own art for its finale burst. */
+const FINALE_ART: string[][] = [
+  ['honeybee_3d.png', 'blossom_3d.png', 'tulip_3d.png'],
+  ['four_leaf_clover_3d.png', 'herb_3d.png', 'bird_3d.png'],
+  ['mushroom_3d.png', 'owl_3d.png', 'herb_3d.png'],
+  ['balloon_3d.png', 'sunflower_3d.png', 'kite_3d.png'],
+  ['maple_leaf_3d.png', 'package_3d.png', 'fallen_leaf_3d.png'],
+  ['cherry_blossom_3d.png', 'butterfly_3d.png', 'hibiscus_3d.png'],
+];
+
 function prefersStill(setting: boolean): boolean {
   if (setting) return true;
   return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,7 +100,7 @@ function tiltOf(t: number): number {
   return Math.sign(t) * Math.max(MIN_ANGLE, MAX_ANGLE * Math.tanh(Math.abs(t) / SOFT));
 }
 
-export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress, declines, onGuideOffer }: Props) {
+export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress, declines, onGuideOffer, finale = false }: Props) {
   // Continue where the player left off, but only if the saved arrangement really fits this level.
   const resumed = resume && validArrangement(puzzle, resume.arr) && !isSolved(puzzle, resume.arr) ? resume : null;
   const [arr, setArr] = useState<Arrangement>(() => (resumed ? resumed.arr : emptyArrangement(puzzle)));
@@ -114,6 +133,8 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const press = useRef<{ item: number | null; start: Pt; moved: boolean } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const still = prefersStill(settings.reduceMotion);
+  /** This grove's paper-cut background, if it has one yet. */
+  const art = backdropFor(world);
 
   const buzz = (strong: boolean) => {
     if (settings.vibration) tap(strong);
@@ -223,7 +244,8 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     if (solved) {
       if (!reported.current) {
         reported.current = true;
-        sound.tune(puzzle.pieces.map((p) => p.weight));
+        if (finale) sound.finale(puzzle.pieces.map((p) => p.weight), world);
+        else sound.tune(puzzle.pieces.map((p) => p.weight));
         buzz(true);
         const payload: Solve = {
           moves,
@@ -239,7 +261,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
         timer.current = window.setTimeout(() => {
           setSettled(true);
           onSettled();
-        }, still ? 300 : 1400);
+        }, still ? 300 : finale ? 3000 : 1400);
       }
     } else if (newly) {
       sound.level();
@@ -286,6 +308,11 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   };
   /** The note a Bobble plays when it is hung. Parcels keep their secret here too. */
   const noteOf = (i: number): number => (puzzle.pieces[i].kind === 'wrapped' ? PARCEL_LOOK : puzzle.pieces[i].weight);
+  /** Landing shows weight: light Bobbles bounce quickly, heavy ones squash deep and slow. Parcels land like a 5. */
+  const landOf = (i: number): string => {
+    const w = noteOf(i);
+    return puzzle.pieces[i].kind === 'balloon' || w <= 3 ? 'land light' : w >= 7 ? 'land heavy' : 'land';
+  };
   /** Twin pairs: the first wears a heart, the second a flower, so two pairs never get mixed up. */
   const pairOf = (i: number): number | undefined => {
     const t = puzzle.pieces[i].twin;
@@ -373,7 +400,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
       if (arr[item]) {
         setPast((p) => [...p, { arr }]);
         setArr(lift(arr, item));
-        sound.pickUp();
+        sound.pickUp(noteOf(item));
       }
       return;
     }
@@ -397,8 +424,19 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     commit(item, nearestHook(pt, item));
   };
 
+  /** A tap during the celebration skips straight to the results. */
+  const skip = () => {
+    if (!reported.current || settled) return;
+    window.clearTimeout(timer.current);
+    setSettled(true);
+    onSettled();
+  };
+
   const onDown = (e: RPointerEvent<SVGSVGElement>) => {
-    if (solved) return;
+    if (solved) {
+      skip();
+      return;
+    }
     const pt = toSvg(e);
     const item = pieceUnder(pt);
     press.current = { item, start: pt, moved: false };
@@ -410,7 +448,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     if (!pr || pr.item === null) return;
     const pt = toSvg(e);
     if (!pr.moved && Math.hypot(pt.x - pr.start.x, pt.y - pr.start.y) < 8) return;
-    if (!pr.moved) sound.pickUp();
+    if (!pr.moved) sound.pickUp(noteOf(pr.item));
     pr.moved = true;
     setSelected(null);
     setDrag({ item: pr.item, at: pt });
@@ -502,7 +540,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   };
 
   let status = '';
-  if (solved) status = 'Balanced! Listen to it chime.';
+  if (solved) status = finale ? 'Balanced. The whole grove is singing.' : 'Balanced. Listen to it chime.';
   else if (sure) status = 'Tap again to start this level fresh.';
   else if (showOffer) status = 'Old Moss: “Want to see how hard each side pulls?”';
   else if (hinted !== null) status = 'Old Moss whispers: “Try this one there.”';
@@ -529,12 +567,23 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const swapWith = drag && dropTarget ? arr.findIndex((h, j) => j !== drag.item && sameHook(h, dropTarget)) : -1;
   if (swapWith >= 0) status = drag && arr[drag.item] ? 'Let go to swap these two Bobbles.' : 'Let go: the other Bobble goes back to the tray.';
   const order = puzzle.pieces.map((_, i) => i).sort((a, b) => (a === drag?.item ? 1 : 0) - (b === drag?.item ? 1 : 0));
+  /** On a paper background, the top thread ties onto the paper branch: find where it is, in drawing units. */
+  let artTop = view.y;
+  if (art) {
+    const el = svgRef.current;
+    const host = el?.closest('.app');
+    const m = el?.getScreenCTM();
+    if (el && host && m) {
+      const r = host.getBoundingClientRect();
+      artTop = new DOMPoint(0, r.top + branchScreenY(art, r)).matrixTransform(m.inverse()).y;
+    }
+  }
 
   return (
     <div className="play">
       <svg
         ref={svgRef}
-        className="stage"
+        className={art ? 'stage on-art' : 'stage'}
         viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={onDown}
@@ -547,16 +596,17 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
         role="img"
         aria-label={`Level ${level}. ${status}`}
       >
-        <Scene v={view} world={world} />
+        {!art && <Scene v={view} world={world} />}
         {!settled && <rect className="tray" x={view.x} y={view.trayTop} width={view.w} height={TRAY_H} rx={20} />}
         {puzzle.beams.map((beam, b) => {
           const pv = fr.pivots[b];
           const L = fr.hookAt({ beam: b, side: -1, dist: beam.reach + 0.35 });
           const R = fr.hookAt({ beam: b, side: 1, dist: beam.reach + 0.35 });
-          const top = b === 0 || !beam.hang ? { x: pv.x, y: branchYAt(view, pv.x) } : fr.hookAt(beam.hang);
+          const top = b === 0 || !beam.hang ? { x: pv.x, y: art ? artTop : branchYAt(view, pv.x) } : fr.hookAt(beam.hang);
           return (
             <g key={`b${b}`}>
               <line className="string" x1={top.x} y1={top.y} x2={pv.x} y2={pv.y} />
+              {art && (b === 0 || !beam.hang) && <circle className="knot" cx={top.x} cy={top.y} r={3} />}
               <line className={b === 0 ? 'beam-shadow' : 'beam-shadow small'} x1={L.x} y1={L.y + 3} x2={R.x} y2={R.y + 3} />
               <line className={b === 0 ? 'beam' : 'beam small'} x1={L.x} y1={L.y} x2={R.x} y2={R.y} />
               <line className={b === 0 ? 'beam-hi' : 'beam-hi small'} x1={L.x} y1={L.y - 2} x2={R.x} y2={R.y - 2} />
@@ -646,7 +696,11 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
             <g key={`p${i}`}>
               {hp && <line className="string" x1={hp.x} y1={hp.y} x2={at.x} y2={floats ? at.y + r : at.y - r} />}
               {!hp && floats && <path className="string" fill="none" d={`M${at.x} ${at.y + r} q4 8 0 16 q-4 6 0 12`} />}
-              <g key={'l' + ticks[i]} className={ticks[i] ? 'land' : undefined}>
+              <g
+                key={'l' + ticks[i]}
+                className={ticks[i] ? landOf(i) : undefined}
+                style={ticks[i] ? { animationDuration: 0.34 + noteOf(i) * 0.04 + 's' } : undefined}
+              >
                 <Character
                   x={at.x}
                   y={at.y}
@@ -665,15 +719,21 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
         })}
         {solved && !still && (
           <g transform={'translate(' + fr.pivots[0].x + ' ' + fr.pivots[0].y + ')'} aria-hidden="true">
-            {BURST.map(([dx, dy, rot, delay], k) => (
+            {(finale ? FINALE_BURST : BURST).map(([dx, dy, rot, delay], k) => (
               <image
                 key={k}
                 className="petal"
-                href={k % 3 === 0 ? '/art/fluent/leaf_fluttering_in_wind_3d.png' : '/art/fluent/cherry_blossom_3d.png'}
-                x={-13}
-                y={-13}
-                width={26}
-                height={26}
+                href={
+                  finale
+                    ? '/art/fluent/' + FINALE_ART[Math.min(world, FINALE_ART.length - 1)][k % 3]
+                    : k % 3 === 0
+                      ? '/art/fluent/leaf_fluttering_in_wind_3d.png'
+                      : '/art/fluent/cherry_blossom_3d.png'
+                }
+                x={finale ? -16 : -13}
+                y={finale ? -16 : -13}
+                width={finale ? 32 : 26}
+                height={finale ? 32 : 26}
                 style={{ '--dx': dx + 'px', '--dy': dy + 'px', '--rot': rot + 'deg', animationDelay: delay + 'ms' } as CSSProperties}
               />
             ))}

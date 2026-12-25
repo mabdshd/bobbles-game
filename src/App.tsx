@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { CAMPAIGN, WORLDS, levelInfo } from './engine/engine';
+import { CAMPAIGN, STARLIT, WORLDS, levelInfo } from './engine/engine';
+import { specialOf } from './engine/specials';
 import { puzzleFor } from './campaign';
 import { Home, Island, Plants, WORLD_TITLES, growthText, plantsFor, stageOf, timeOfDay } from './Home';
 import { paletteOf } from './scenes';
+import { backdropFor } from './art';
 import { BranchView, worldStart } from './BranchView';
 import { IntroArt, introFor, introsUpTo } from './intros';
 import { Character } from './Character';
+import { LOOKS } from './characters';
 import { radius } from './layout';
 import { Play, type Solve } from './Play';
 import {
@@ -29,6 +32,8 @@ interface Result {
   newBest: boolean;
   /** The level already had a blossom before this solve. */
   hadBlossom: boolean;
+  /** The first solve without help: there is no best yet to compare with. */
+  first: boolean;
   grewTo: number | null;
   /** False during the celebration; the card appears once it is over. */
   shown: boolean;
@@ -166,8 +171,27 @@ export function App() {
   const finished = finishedAll(save, CAMPAIGN);
   const title = titleFor(leaves, finished);
   const upcoming = nextTitle(leaves, finished);
+  // After the last campaign level, play continues in Starlit Sky (its own mode, with its own count).
+  const playNext = save.reached > CAMPAIGN ? STARLIT + save.starlit : save.reached;
+  const nextOf = (n: number) => (n === CAMPAIGN ? STARLIT + save.starlit : n + 1);
   const intro = introFor(level);
   const showIntro = screen === 'play' && level !== 1 && !!intro && !save.seen.includes(intro.id) && result === null;
+  // Named levels: the name appears once, the first time the level is opened (a tap skips it).
+  const special = level <= CAMPAIGN ? specialOf(level) : null;
+  const nameKey = 'name:' + level;
+  const showName = screen === 'play' && !!special && !showIntro && result === null && !save.seen.includes(nameKey);
+  const markSeen = (id: string) =>
+    setSave((s) => {
+      if (s.seen.includes(id)) return s;
+      const next = { ...s, seen: [...s.seen, id] };
+      storeSave(next);
+      return next;
+    });
+  useEffect(() => {
+    if (!showName) return;
+    const t = window.setTimeout(() => markSeen(nameKey), settings.reduceMotion ? 1400 : 1900);
+    return () => window.clearTimeout(t);
+  }, [showName, nameKey]);
 
   const update = (next: Save) => {
     storeSave(next);
@@ -184,7 +208,7 @@ export function App() {
     setResult(null);
     setCheer(null);
     setRound(0);
-    setLevel(Math.max(1, Math.min(n, save.reached)));
+    setLevel(n > STARLIT ? Math.max(STARLIT + 1, Math.min(n, STARLIT + save.starlit)) : Math.max(1, Math.min(n, save.reached, CAMPAIGN)));
     if (screen !== 'play') {
       window.history.pushState({ bobbles: 'play' }, '');
       setScreen('play');
@@ -228,9 +252,11 @@ export function App() {
     const prev = save.levels[level] as LevelRecord | undefined;
     const prevBest = prev?.bestMoves ?? null;
     const best = r.helped ? prevBest : prevBest === null ? r.moves : Math.min(prevBest, r.moves);
+    const starlit = level > STARLIT;
     const next: Save = {
       ...save,
-      reached: Math.max(save.reached, level + 1),
+      reached: starlit ? save.reached : Math.max(save.reached, level + 1),
+      starlit: starlit ? Math.max(save.starlit, level - STARLIT + 1) : save.starlit,
       levels: { ...save.levels, [level]: { leaves: Math.max(prev?.leaves ?? 0, earned), bestMoves: best } },
     };
     let grewTo: number | null = null;
@@ -260,6 +286,7 @@ export function App() {
       best,
       newBest: !r.helped && prevBest !== null && r.moves < prevBest,
       hadBlossom: (prev?.leaves ?? 0) >= 3,
+      first: prevBest === null,
       grewTo,
       shown: false,
     });
@@ -288,7 +315,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.9.1 play notes\n' +
+      'Bobbles 0.14.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText();
@@ -328,8 +355,9 @@ export function App() {
 
   // Tester tool: play any level straight away (solving it unlocks the levels before it).
   const jump = () => {
-    const n = Math.floor(Number(window.prompt('Play which level?', String(level))));
-    if (!n || n < 1) return;
+    const typed = Math.floor(Number(window.prompt('Play which level? (Starlit Sky: ' + (STARLIT + 1) + ' and up)', String(level))));
+    if (!typed || typed < 1) return;
+    const n = typed > CAMPAIGN && typed <= STARLIT ? STARLIT + 1 : typed;
     setMenu(false);
     setHowto(false);
     overlay.current = false;
@@ -347,6 +375,7 @@ export function App() {
   const scenePal = paletteOf(info.world);
   const playNight = info.world >= 6;
   const playBg = 'linear-gradient(' + scenePal.sky + ' 0, ' + scenePal.sky + ' 100px, ' + (playNight ? '#3A4670' : '#FFFFFF') + ' 160px)';
+  const playArt = backdropFor(info.world);
   const branchPal = paletteOf(branch);
   const branchBg = 'linear-gradient(' + branchPal.sky + ' 0, ' + branchPal.sky + ' 100px, #FFFFFF 160px)';
   // Dark status-bar icons on our light screens, light icons on the night ones.
@@ -370,10 +399,10 @@ export function App() {
 
   const headline = result
     ? result.leaves === 3
-      ? 'In full bloom!'
+      ? 'In full bloom'
       : result.leaves === 2
-        ? 'Lovely and steady!'
-        : 'Balanced!'
+        ? 'Lovely and steady'
+        : 'Balanced'
     : '';
   const message = result
     ? result.leaves === 3
@@ -392,10 +421,10 @@ export function App() {
         : 'For a blossom: solve it in ' + result.golden + ' moves or fewer.'
       : '';
   // The lesson of the first two levels, said after the player has discovered it.
-  const lesson = result ? (level === 1 ? 'Same weight, same distance: perfectly still.' : level === 2 ? 'The little one balanced the big one by sitting further out!' : '') : '';
+  const lesson = result ? (level === 1 ? 'Same weight, same distance: perfectly still.' : level === 2 ? 'The little one balanced the big one by sitting further out.' : '') : '';
 
   return (
-    <main className={(settings.reduceMotion ? 'app still' : 'app') + (screen === 'play' && playNight ? ' play-night' : '')} style={screen === 'play' ? { background: playBg } : screen === 'branch' ? { background: branchBg } : undefined}>
+    <main className={(settings.reduceMotion ? 'app still' : 'app') + (screen === 'play' && playNight ? ' play-night' : '') + ' grove-' + Math.min(6, ambienceWorld)} style={screen === 'play' ? { background: playArt ? '#F7D9C4 url(' + playArt.src + ') center top / cover no-repeat' : playBg } : screen === 'branch' ? { background: branchBg } : undefined}>
       {screen === 'home' && (
         <>
           <header className={'bar on-sky tod-' + tod + (tod === 'night' ? ' night' : '')}>
@@ -412,12 +441,16 @@ export function App() {
             <Home tod={tod} save={save} onBranch={openBranch} onLocked={(n) => setToast(`Reach level ${n} to wake this grove.`)} onOpen={open} />
           </div>
           <div className="spacer" />
-          <button className="primary wide play-next floating" onClick={() => open(save.reached)}>
-            {unfinished && unfinished.level === save.reached
-              ? `Continue level ${save.reached}`
+          <button className="primary wide play-next floating" onClick={() => open(playNext)}>
+            {unfinished && unfinished.level === playNext
+              ? playNext > STARLIT
+                ? 'Continue Starlit Sky'
+                : `Continue level ${playNext}`
               : save.reached === 1
                 ? 'Start playing'
-                : `Play level ${save.reached}`}
+                : playNext > STARLIT
+                  ? 'Play Starlit Sky'
+                  : `Play level ${playNext}`}
           </button>
         </>
       )}
@@ -435,10 +468,12 @@ export function App() {
             {pill}
           </header>
           <BranchView world={branch} save={save} onOpen={open} />
-          <button className="primary wide play-next" onClick={() => open(save.reached)}>
-            {save.reached >= branchStart && save.reached < branchStart + WORLDS[branch].length
-              ? `Play level ${save.reached}`
-              : `Go to level ${save.reached}`}
+          <button className="primary wide play-next" onClick={() => open(playNext)}>
+            {playNext > STARLIT
+              ? 'Play Starlit Sky'
+              : save.reached >= branchStart && save.reached < branchStart + WORLDS[branch].length
+                ? `Play level ${save.reached}`
+                : `Go to level ${save.reached}`}
           </button>
         </>
       )}
@@ -451,16 +486,16 @@ export function App() {
             </button>
             <div className="title">
               <h1>
-                Level {level}
+                {level > STARLIT ? 'Starlit ' + (level - STARLIT) : 'Level ' + level}
                 {record && <Leaves count={record.leaves} size={16} />}
               </h1>
               <p>
-                {WORLD_NAMES[info.world]} · {world ? `${info.index + 1}/${world.length}` : info.index + 1}
+                {world ? `${WORLD_NAMES[info.world]}, ${info.index + 1} of ${world.length}` : 'Starlit Sky'}
               </p>
             </div>
             {pill}
           </header>
-          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} />
+          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} finale={special?.kind === 'finale'} />
         </>
       )}
 
@@ -470,28 +505,35 @@ export function App() {
         </p>
       )}
 
+      {showName && special && (
+        <button className="name-card" onClick={() => markSeen(nameKey)} aria-label={special.name + '. Tap to start.'}>
+          <span className="name-kicker">{special.kind === 'finale' ? 'The grove’s finale' : special.kind === 'twist' ? 'A special level' : 'Level 1'}</span>
+          <span className="name-title">{special.name}</span>
+        </button>
+      )}
+
       {screen === 'play' && result && result.shown && (
         <section className="sheet result" aria-live="polite">
           <Leaves count={result.leaves} size={34} />
+          {special && <p className="eyebrow">{special.name}</p>}
           <h2>{headline}</h2>
           <p>{message}</p>
           {lesson && <p className="lesson">{lesson}</p>}
-          {cheer && <p className="title-up">New title: {cheer}!</p>}
+          {cheer && <p className="title-up">New title: {cheer}</p>}
           {!result.helped && (
             <p className="small">
-              This time: {result.moves} moves
-              {result.best !== null ? ` · Your best: ${result.best}` : ''}
-              {result.newBest ? ' · new best!' : ''}
+              {result.moves} moves
+              {result.first ? '.' : result.newBest ? ', a new best.' : result.best === result.moves ? ', matching your best.' : `. Your best is ${result.best}.`}
             </p>
           )}
           {blossomTip && <p className="small tip">{blossomTip}</p>}
           {result.grewTo !== null && (
-            <div className="grew">
+            <div className={result.grewTo === 4 ? 'grew bloom' : 'grew'}>
               <div className="grew-grove">
                 <Plants items={plantsFor(result.grewTo, 0, info.world)} scale={0.5} />
                 <Island />
               </div>
-              <p className="grew-text">{WORLD_TITLES[info.world]} is growing!</p>
+              <p className="grew-text">{WORLD_TITLES[info.world]}{result.grewTo === 4 ? ' is in full bloom.' : ' is growing.'}</p>
             </div>
           )}
           <div className="controls">
@@ -503,7 +545,7 @@ export function App() {
             >
               Play again
             </button>
-            <button className="primary" onClick={() => open(level + 1)}>
+            <button className="primary" onClick={() => open(nextOf(level))}>
               Next level
             </button>
           </div>
@@ -529,8 +571,8 @@ export function App() {
         <div className="scrim">
           <section className="sheet intro story" role="dialog" aria-modal="true" aria-labelledby="story-title">
             <svg className="story-mobile" viewBox="-150 -46 300 150" aria-hidden="true">
-              <line x1={-150} y1={-36} x2={150} y2={-40} className="wood-shadow" />
-              <line x1={-150} y1={-38} x2={150} y2={-42} className="branch" />
+              <line x1={-138} y1={-36} x2={138} y2={-40} className="wood-shadow" />
+              <line x1={-138} y1={-38} x2={138} y2={-42} className="branch" />
               <line x1={0} y1={-40} x2={0} y2={0} className="string" />
               <line x1={-112} y1={0} x2={112} y2={0} className="beam" />
               <circle cx={0} cy={0} r={6} className="pivot" />
@@ -572,6 +614,20 @@ export function App() {
                   <p>{it.text}</p>
                 </div>
               ))}
+            <h3 className="meet-title">Meet the Bobbles</h3>
+            <div className="meet">
+              {LOOKS.map((look, k) => (
+                <div key={look.name} className="meet-card">
+                  <svg viewBox="-34 -46 68 80" width="64" height="74" aria-hidden="true">
+                    <Character x={0} y={0} r={15 + k} weight={k + 1} kind="plain" mood="calm" badge={false} />
+                  </svg>
+                  <b>{look.name}</b>
+                  <span>
+                    {look.trait}, weighs {k + 1}
+                  </span>
+                </div>
+              ))}
+            </div>
             {save.reached <= CAMPAIGN && <p className="small">More to discover as the garden grows.</p>}
             <button className="primary wide" onClick={closeOverlay}>
               Close
@@ -589,11 +645,10 @@ export function App() {
             aria-labelledby="menu-title"
             onClick={(e) => e.stopPropagation()}
           >
-            <p className="eyebrow">You are a</p>
             <h2 id="menu-title">{title.name}</h2>
             <p>
-              {leaves} leaves grown in the garden
-              {upcoming ? ` · ${upcoming.at - leaves} more to ${upcoming.name}` : finished ? ' · the highest title!' : ` · finish every grove to become ${FINAL_TITLE}`}
+              {leaves} {leaves === 1 ? 'leaf' : 'leaves'} grown in the garden.
+              {upcoming ? ` ${upcoming.at - leaves} more to become ${upcoming.name}.` : finished ? ' This is the highest title.' : ` Finish every grove to become ${FINAL_TITLE}.`}
             </p>
             <div className="track" aria-hidden="true">
               <div className="fill" style={{ width: `${pct}%` }} />
@@ -624,7 +679,7 @@ export function App() {
               Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
             </p>
             <p className="small credits" onClick={tapVersion}>
-              Version 0.9.1 · Nothing is sent off this phone unless you send feedback yourself. Your progress and play history stay here.
+              Version 0.14.0. Nothing is sent off this phone unless you send feedback yourself. Your progress and play history stay here.
             </p>
             <button className="primary wide" onClick={closeOverlay}>
               Close

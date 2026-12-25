@@ -74,6 +74,8 @@ export interface Template {
 export interface World {
   id: string;
   length: number;
+  /** Index (from 0) of the world's twist level: the one with the strongest catch. */
+  twist: number;
   intro: Puzzle[];
   templates: Template[];
 }
@@ -459,6 +461,30 @@ export function collect(t: Template, rand: () => number, avoid?: Set<string>): P
   return found;
 }
 
+/** Like collect, but keeps only candidates that pass `accept` (shown their solutions), and tries harder. For designed levels. */
+export function search(
+  t: Template,
+  rand: () => number,
+  accept: (p: Puzzle, sols: Arrangement[]) => boolean,
+  avoid?: Set<string>,
+  want = 6,
+  attempts = 2500,
+): Puzzle[] {
+  const found: Puzzle[] = [];
+  const seen = new Set<string>();
+  for (let k = 0; k < attempts && found.length < want; k++) {
+    const c = candidate(t, rand);
+    if (!c) continue;
+    const sig = signature(c);
+    if (seen.has(sig) || avoid?.has(sig)) continue;
+    seen.add(sig);
+    const sols = solutions(c, WAYS_CAP);
+    if (!sols.length || sols.length >= WAYS_CAP || !accept(c, sols)) continue;
+    found.push({ ...c, ways: sols.length, score: scoreOf(c, sols.length) });
+  }
+  return found;
+}
+
 /** Picks one candidate by difficulty: percentile 0 = easiest found, 1 = hardest found. Null if none. */
 export function generate(t: Template, rand: () => number, percentile: number, avoid?: Set<string>): Puzzle | null {
   const found = collect(t, rand, avoid);
@@ -467,98 +493,133 @@ export function generate(t: Template, rand: () => number, percentile: number, av
   return found[Math.round(Math.max(0, Math.min(1, percentile)) * (found.length - 1))];
 }
 
-const ONE = (reach: number): BeamSpec[][] => [[{ reach }]];
+export const ONE = (reach: number): BeamSpec[][] => [[{ reach }]];
 
 function two(side: Side, dist: number): BeamSpec[] {
   return [{ reach: 3 }, { reach: 2, hang: { beam: 0, side, dist } }];
 }
 
 /** A small beam hanging from any top hook, on either side. */
-const TWOS: BeamSpec[][] = [two(1, 1), two(1, 2), two(1, 3), two(-1, 1), two(-1, 2), two(-1, 3)];
+export const TWOS: BeamSpec[][] = [two(1, 1), two(1, 2), two(1, 3), two(-1, 1), two(-1, 2), two(-1, 3)];
 
 /** Two small beams. Only layouts where the small beams never touch. */
-const THREES: BeamSpec[][] = [
+export const THREES: BeamSpec[][] = [
   [{ reach: 3 }, { reach: 2, hang: { beam: 0, side: -1, dist: 2 } }, { reach: 2, hang: { beam: 0, side: 1, dist: 3 } }],
   [{ reach: 3 }, { reach: 2, hang: { beam: 0, side: -1, dist: 3 } }, { reach: 2, hang: { beam: 0, side: 1, dist: 2 } }],
 ];
 
-function T(beams: BeamSpec[][], plain: number, extra: Partial<Template> = {}): Template {
+export function T(beams: BeamSpec[][], plain: number, extra: Partial<Template> = {}): Template {
   return { beams, plain, maxWeight: 9, sleepers: 0, balloons: 0, wrapped: 0, twins: 0, ...extra };
 }
 
-/** The six worlds. Each introduces exactly one new idea. */
+/** A little branch with three hooks each side, hanging from a top hook 1 or 2 out. */
+export const WIDE: BeamSpec[][] = [1, 2].flatMap((dist) =>
+  ([-1, 1] as Side[]).map((side): BeamSpec[] => [{ reach: 3 }, { reach: 3, hang: { beam: 0, side, dist } }]),
+);
+
+/** A chain: a little branch hanging from the outer hook of another little branch, so nothing ever bumps. */
+export const CHAINS: BeamSpec[][] = [1, 2].flatMap((dist) =>
+  ([-1, 1] as Side[]).flatMap((side) =>
+    ([-1, 1] as Side[]).map((sub): BeamSpec[] => [
+      { reach: 3 },
+      { reach: 2, hang: { beam: 0, side, dist } },
+      { reach: 2, hang: { beam: 1, side: sub, dist: 2 } },
+    ]),
+  ),
+);
+
+/** Volume 1: six worlds. Each introduces one new idea, then mixes it with the earlier ones. */
 export const WORLDS: World[] = [
   {
     id: 'meadow',
-    length: 20,
+    length: 12,
+    twist: 7,
     intro: [INTRO.same, INTRO.distance, INTRO.three],
-    templates: [T(ONE(3), 3), T(ONE(3), 4), T(ONE(4), 4), T(ONE(4), 5)],
+    templates: [T(ONE(2), 3), T(ONE(3), 3), T(ONE(4), 3), T(ONE(3), 4), T(ONE(4), 4), T(ONE(4), 5)],
   },
   {
     id: 'branches',
-    length: 25,
+    length: 16,
+    twist: 10,
     intro: [INTRO.branch, INTRO.branch2],
-    templates: [T(TWOS, 3), T(TWOS, 4), T(TWOS, 5), T(THREES, 5), T(THREES, 6)],
+    templates: [T(TWOS, 3), T(WIDE, 3), T(TWOS, 4), T(WIDE, 4), T(TWOS, 5), T(THREES, 5), T(CHAINS, 4), T(CHAINS, 5)],
   },
   {
     id: 'sleepers',
-    length: 25,
+    length: 16,
+    twist: 10,
     intro: [INTRO.hush1, INTRO.hush2],
     templates: [
       T(ONE(3), 3, { sleepers: 1 }),
       T(ONE(4), 4, { sleepers: 1 }),
+      T(WIDE, 4, { sleepers: 1 }),
       T(TWOS, 4, { sleepers: 1 }),
       T(TWOS, 4, { sleepers: 2 }),
       T(TWOS, 5, { sleepers: 1 }),
+      T(CHAINS, 4, { sleepers: 1 }),
       T(THREES, 5, { sleepers: 1 }),
     ],
   },
   {
     id: 'balloons',
-    length: 30,
+    length: 18,
+    twist: 12,
     intro: [INTRO.breezy1, INTRO.breezy2],
     templates: [
-      T(ONE(2), 2, { balloons: 1 }),
       T(ONE(3), 3, { balloons: 1 }),
-      T(ONE(4), 4, { balloons: 1 }),
+      T(ONE(3), 2, { balloons: 2 }),
+      T(ONE(4), 3, { balloons: 1 }),
       T(TWOS, 4, { balloons: 1 }),
+      T(WIDE, 4, { balloons: 1, sleepers: 1 }),
       T(TWOS, 4, { balloons: 2 }),
-      T(THREES, 5, { balloons: 1 }),
+      T(CHAINS, 4, { balloons: 1 }),
+      T(THREES, 5, { balloons: 1, sleepers: 1 }),
     ],
   },
   {
     id: 'wrapped',
-    length: 30,
+    length: 18,
+    twist: 12,
     intro: [INTRO.post1, INTRO.post2],
     templates: [
       T(ONE(3), 3, { wrapped: 1 }),
       T(ONE(4), 4, { wrapped: 1 }),
       T(TWOS, 4, { wrapped: 1 }),
+      T(WIDE, 4, { wrapped: 1, sleepers: 1 }),
       T(TWOS, 4, { wrapped: 1, balloons: 1 }),
+      T(CHAINS, 5, { wrapped: 1 }),
       T(THREES, 5, { wrapped: 1, sleepers: 1 }),
       T(THREES, 6, { wrapped: 1 }),
     ],
   },
   {
     id: 'twins',
-    length: 30,
+    length: 20,
+    twist: 13,
     intro: [INTRO.twins1, INTRO.twins2],
     templates: [
       T(TWOS, 3, { twins: 1 }),
       T(TWOS, 4, { twins: 1 }),
+      T(WIDE, 4, { twins: 1 }),
       T(TWOS, 5, { twins: 1 }),
+      T(CHAINS, 5, { twins: 1 }),
       T(THREES, 5, { twins: 1 }),
       T(THREES, 5, { twins: 1, balloons: 1 }),
+      T(CHAINS, 5, { twins: 1, sleepers: 1, wrapped: 1 }),
       T(THREES, 6, { twins: 2 }),
     ],
   },
 ];
 
-/** Number of planned levels (160). Everything after is Starlit Sky. */
+/** Number of campaign levels (Volume 1: 100). Later volumes add worlds at the end, so level numbers never change. */
 export const CAMPAIGN = WORLDS.reduce((sum, w) => sum + w.length, 0);
+
+/** Starlit Sky is its own mode: its level k is saved as STARLIT + k, far from campaign numbers, so the campaign can grow. */
+export const STARLIT = 10000;
 
 /** Which world a level belongs to. world === WORLDS.length means Starlit Sky. */
 export function levelInfo(n: number): { world: number; index: number } {
+  if (n > STARLIT) return { world: WORLDS.length, index: n - STARLIT - 1 };
   let k = n - 1;
   for (let w = 0; w < WORLDS.length; w++) {
     if (k < WORLDS[w].length) return { world: w, index: k };
@@ -572,60 +633,85 @@ export function levelInfo(n: number): { world: number; index: number } {
  * ends before the finale. Each new idea starts below the previous world's end.
  */
 const PLAN: { lo: number; hi: number }[] = [
-  { lo: 4, hi: 6.5 },
+  { lo: 4, hi: 7.5 },
+  { lo: 7, hi: 12.5 },
   { lo: 7, hi: 13 },
-  { lo: 7, hi: 13.5 },
-  { lo: 6, hi: 14 },
-  { lo: 7, hi: 14.5 },
-  { lo: 8, hi: 15.5 },
+  { lo: 6.5, hi: 13.5 },
+  { lo: 7, hi: 14 },
+  { lo: 8, hi: 15 },
 ];
-const ENDLESS = { lo: 11, hi: 16 };
+/** Starlit Sky: a gentle wave that starts here, never a wall. */
+const ENDLESS_LO = 9;
+
+export type Role = 'teach' | 'normal' | 'big' | 'breather' | 'twist' | 'finale';
 
 /**
- * The target difficulty of level n: a rising sawtooth. Every 5th level is a
- * big one, the level after it is a breather, and each world ends with a finale.
+ * What each campaign level is for. Every world: teach, develop (a big level about every 4th,
+ * always followed by a breather), one twist about two-thirds in (followed by a breather), then the finale.
  */
+export function roleOf(n: number): Role {
+  const { world, index } = levelInfo(n);
+  if (world >= WORLDS.length) return 'normal';
+  const w = WORLDS[world];
+  const t = w.intro.length;
+  if (index < t) return 'teach';
+  if (index === w.length - 1) return 'finale';
+  if (index === w.twist) return 'twist';
+  const isBig = (i: number) =>
+    i >= t && i !== w.twist && i - 1 !== w.twist && i + 1 !== w.twist && i !== w.length - 1 && (i - t) % 4 === 3;
+  if (index - 1 === w.twist || isBig(index - 1)) return 'breather';
+  if (isBig(index)) return 'big';
+  return 'normal';
+}
+
+/** The difficulty (in bits) each level aims for, from its world's plan and its role. */
 export function targetScore(n: number): number {
   const { world, index } = levelInfo(n);
   if (world >= WORLDS.length) {
-    const wave = [0, 0.8, 1.6, 2.4, 3.6][index % 5];
-    const drift = Math.min(1, index / 100) * (ENDLESS.hi - ENDLESS.lo - 3.6);
-    return ENDLESS.lo + drift + wave;
+    const wave = [0, 0.8, 1.6, 2.6, -1.5][index % 5];
+    const drift = Math.min(1, index / 100) * 1.4;
+    return ENDLESS_LO + drift + wave;
   }
   const w = WORLDS[world];
   const { lo, hi } = PLAN[world];
   const q = Math.max(0, index - w.intro.length) / Math.max(1, w.length - w.intro.length - 1);
   const base = lo + (hi - lo) * q;
-  if (index === w.length - 1) return hi + 1.5;
-  if ((index + 1) % 5 === 0) return base + 1.5;
-  if (index > 0 && index % 5 === 0) return base - 1.5;
+  const role = roleOf(n);
+  if (role === 'finale') return hi + 1.5;
+  if (role === 'big') return base + 1.5;
+  if (role === 'twist') return base + 1;
+  if (role === 'breather') return base - 3;
   return base;
 }
 
-/**
- * Builds level n: makes candidates from the shapes that suit this point in the
- * world, then keeps the one closest to the target difficulty.
- * `avoid` holds signatures that must not be repeated.
- */
-export function buildLevel(n: number, avoid?: Set<string>, recent: number[] = []): Puzzle {
+/** The shapes that suit this point in a world: a sliding window from its simplest templates to its hardest. */
+export function templatesFor(world: number, index: number, easier = false): Template[] {
+  const w = WORLDS[world];
+  const last = w.templates.length - 1;
+  // Breathers look back to the world's simpler shapes, so they are a real rest.
+  const q = Math.max(0, (index - w.intro.length) / Math.max(1, w.length - w.intro.length - 1) - (easier ? 0.4 : 0));
+  const top = index === w.length - 1 ? last : Math.min(last, Math.round(q * last) + 1);
+  return w.templates.slice(Math.max(0, top - 3), top + 1);
+}
+
+/** Most answers a Starlit level may have: tight puzzles, never fiddly ones. */
+export const STARLIT_CAP = 12;
+
+/** Builds a Starlit Sky level (or any level after the saved campaign list). `avoid` holds puzzles that must not repeat. */
+export function buildLevel(n: number, avoid?: Set<string>): Puzzle {
   const { world, index } = levelInfo(n);
+  if (world < WORLDS.length && index < WORLDS[world].intro.length) return WORLDS[world].intro[index];
   const rand = seeded(n * 7919 + 101);
   const target = targetScore(n);
   let templates: Template[];
-  if (world < WORLDS.length) {
-    const w = WORLDS[world];
-    if (index < w.intro.length) return w.intro[index];
-    const last = w.templates.length - 1;
-    const q = (index - w.intro.length) / Math.max(1, w.length - w.intro.length - 1);
-    const top = index === w.length - 1 ? last : Math.min(last, Math.round(q * last) + 1);
-    templates = w.templates.slice(Math.max(0, top - 3), top + 1);
-  } else {
-    const pool = WORLDS.flatMap((w) => w.templates.slice(-2));
+  if (world < WORLDS.length) templates = templatesFor(world, index);
+  else {
+    // Starlit Sky mixes every world's shapes except each world's simplest.
+    const pool = WORLDS.flatMap((w) => w.templates.slice(1));
     const s = Math.floor(rand() * pool.length);
-    templates = [pool[s], pool[(s + 3) % pool.length]];
+    templates = [pool[s], pool[(s + 5) % pool.length]];
   }
-  // Closest to the target, preferring a difficulty different from the last few levels.
-  const cost = (p: Puzzle) => Math.abs(p.score - target) + 0.9 * recent.filter((x) => x === p.score).length;
+  const cost = (p: Puzzle) => Math.abs(p.score - target) + (p.ways > STARLIT_CAP ? 50 : 0);
   let best: Puzzle | null = null;
   for (const t of templates) {
     for (const p of collect(t, rand, avoid)) {
@@ -640,24 +726,9 @@ export function buildLevel(n: number, avoid?: Set<string>, recent: number[] = []
   return FALLBACK;
 }
 
-/** All 160 planned levels, in order, with no puzzle ever repeated. */
-export function buildCampaign(): Puzzle[] {
-  const used = new Set<string>();
-  const out: Puzzle[] = [];
-  const recent: number[] = [];
-  for (let n = 1; n <= CAMPAIGN; n++) {
-    const p = buildLevel(n, used, recent);
-    used.add(signature(p));
-    out.push(p);
-    recent.push(p.score);
-    if (recent.length > 3) recent.shift();
-  }
-  return out;
-}
-
 const levelCache = new Map<number, Puzzle>();
 
-/** Builds (and remembers) any level. The app uses the saved list for 1–160. */
+/** Builds (and remembers) a Starlit Sky level. The campaign itself comes from the saved list (src/levels.ts). */
 export function makeLevel(n: number, avoid?: Set<string>): Puzzle {
   let p = levelCache.get(n);
   if (!p) {

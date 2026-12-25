@@ -170,23 +170,26 @@ export function tock(weight: number): void {
   bell(noteOf(weight), 0.015, 0.02, 1.2, 0.3);
 }
 
-/** Picked up: a soft rising blip. */
-export function pickUp(): void {
+/** Picked up: each Bobble's own little voice. Light ones chirp high, heavy ones hum low (people hear small as high). */
+export function pickUp(weight = 5): void {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
+  const w = Math.min(9, Math.max(1, Math.round(weight)));
+  const f0 = 820 - w * 55;
+  const len = 0.08 + w * 0.012;
   const osc = a.createOscillator();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(420, t);
-  osc.frequency.exponentialRampToValueAtTime(660, t + 0.08);
+  osc.type = w >= 7 ? 'triangle' : 'sine';
+  osc.frequency.setValueAtTime(f0, t);
+  osc.frequency.exponentialRampToValueAtTime(f0 * 1.5, t + len * 0.7);
   const g = a.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.04);
   osc.connect(g);
   route(g, 0.1);
   osc.start(t);
-  osc.stop(t + 0.15);
+  osc.stop(t + len + 0.07);
 }
 
 /** A branch hangs still: a little wind chime. */
@@ -319,4 +322,14 @@ export function stopAmbience(): void {
     amb.stop();
     amb = null;
   }
+}
+
+/** A world's finale: the Bobbles' tune, then a rising run of the grove's own notes, then a soft chord. */
+export function finale(weights: number[], world: number): void {
+  tune(weights);
+  const scale = SCALES[Math.max(0, Math.min(SCALES.length - 1, world))];
+  const start = weights.length * 0.14 + 0.9;
+  scale.forEach((f, i) => bell(f, start + i * 0.12, 0.06, 2.6, 0.6));
+  const chord = start + scale.length * 0.12 + 0.25;
+  [scale[0], scale[2], scale[4]].forEach((f) => bell(f, chord, 0.05, 3.6, 0.75));
 }

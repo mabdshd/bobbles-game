@@ -1,5 +1,6 @@
 import { useEffect, type KeyboardEvent, type ReactElement } from 'react';
 import { WORLDS } from './engine/engine';
+import { specialOf } from './engine/specials';
 import { Character } from './Character';
 import { heaviest } from './Home';
 import type { LevelRecord, Save } from './progress';
@@ -146,6 +147,9 @@ export function BranchView({ world, save, onOpen }: Props) {
           const unlocked = n <= save.reached;
           const side = Math.abs(p.x - W / 2) < 24 ? (k % 2 ? 1 : -1) : p.x > W / 2 ? 1 : -1;
           const name = `Level ${n}${rec ? `, ${Math.min(rec.leaves, 2)} leaves${rec.leaves >= 3 ? ' and a blossom' : ''}` : current ? ', play next' : ', locked'}`;
+          const sp = specialOf(n);
+          const marked = !!sp && sp.kind !== 'first';
+          const label = marked && sp ? name + ', ' + sp.name : name;
           const tagX = side > 0 ? p.x + 28 : p.x - 28 - 70;
           return (
             <g
@@ -154,10 +158,13 @@ export function BranchView({ world, save, onOpen }: Props) {
               className="vine-level"
               role={unlocked ? 'button' : undefined}
               tabIndex={unlocked ? 0 : undefined}
-              aria-label={name}
+              aria-label={label}
               onClick={unlocked ? () => onOpen(n) : undefined}
               onKeyDown={unlocked ? keys(n) : undefined}
             >
+              {marked && sp && (
+                <circle className={sp.kind === 'finale' ? 'special-ring finale' : 'special-ring'} cx={p.x} cy={p.y} r={rec ? 26 : current ? 35 : 18} />
+              )}
               <circle className="hit" cx={p.x} cy={p.y} r={30} fill="transparent" />
               {rec ? (
                 <>

@@ -1,5 +1,5 @@
 /** Saving progress, settings, leaves, titles and the tester log (all on this phone only). */
-import type { Arrangement } from './engine/engine';
+import { STARLIT, type Arrangement } from './engine/engine';
 import { mirror } from './native';
 
 export interface LevelRecord {
@@ -11,6 +11,8 @@ export interface Save {
   reached: number;
   levels: Record<string, LevelRecord>;
   seen: string[];
+  /** Starlit Sky: the next Starlit level to play (1 = the first). Its levels are saved as STARLIT + n. */
+  starlit: number;
 }
 
 export interface Settings {
@@ -49,7 +51,8 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-const SAVE_VERSION = 1;
+/** 2: the Volume 1 levels (0.10). A save from an older version starts fresh, because those levels no longer exist. */
+const SAVE_VERSION = 2;
 const BACKUP_KEY = 'bobbles.save.backup';
 
 /** A whole number of 0 or more. */
@@ -60,25 +63,42 @@ function count(n: unknown): n is number {
 /** Turns stored data into a valid save, keeping only records that make sense. Null if it is unusable. */
 export function cleanSave(v: unknown): Save | null {
   if (!v || typeof v !== 'object') return null;
-  const raw = v as { reached?: unknown; levels?: unknown; seen?: unknown };
+  const raw = v as { reached?: unknown; levels?: unknown; seen?: unknown; starlit?: unknown };
   if (!raw.levels || typeof raw.levels !== 'object') return null;
   const levels: Record<string, LevelRecord> = {};
   let top = 0;
+  let topStar = 0;
   for (const [k, r] of Object.entries(raw.levels as Record<string, unknown>)) {
     const n = Number(k);
     const rec = r as Partial<LevelRecord> | null;
     if (!Number.isInteger(n) || n < 1 || !rec || !count(rec.leaves) || rec.leaves < 1 || rec.leaves > 3) continue;
     levels[String(n)] = { leaves: rec.leaves, bestMoves: count(rec.bestMoves) && rec.bestMoves > 0 ? rec.bestMoves : null };
-    top = Math.max(top, n);
+    if (n > STARLIT) topStar = Math.max(topStar, n - STARLIT);
+    else top = Math.max(top, n);
   }
   const reached = Math.max(count(raw.reached) && raw.reached >= 1 ? raw.reached : 1, top + 1);
+  const starlit = Math.max(count(raw.starlit) && raw.starlit >= 1 ? raw.starlit : 1, topStar + 1);
   const seen = Array.isArray(raw.seen) ? raw.seen.filter((x): x is string => typeof x === 'string') : [];
-  return { reached, levels, seen };
+  return { reached, levels, seen, starlit };
 }
 
 /** Loads progress. If the save is damaged, the last good copy comes back, so the garden is never lost silently. */
+const fresh = (): Save => ({ reached: 1, levels: {}, seen: [], starlit: 1 });
+
+/** True for a save from an older version of the levels. */
+function outdated(v: unknown): boolean {
+  return !!v && typeof v === 'object' && (v as { version?: unknown }).version !== SAVE_VERSION;
+}
+
 export function loadSave(): Save {
-  return cleanSave(readJson(SAVE_KEY)) ?? cleanSave(readJson(BACKUP_KEY)) ?? { reached: 1, levels: {}, seen: [] };
+  const main = readJson(SAVE_KEY);
+  const backup = readJson(BACKUP_KEY);
+  // The levels changed in 0.10: an older garden starts fresh (settings are kept).
+  if (outdated(main) || (!main && outdated(backup))) {
+    resetAll();
+    return fresh();
+  }
+  return cleanSave(main) ?? cleanSave(backup) ?? fresh();
 }
 
 /** Saves progress, keeping the previous good save as a backup. */
@@ -174,14 +194,14 @@ export interface Title {
 
 export const TITLES: Title[] = [
   { name: 'Seedling', at: 0 },
-  { name: 'Sprout', at: 10 },
-  { name: 'Little Gardener', at: 30 },
-  { name: 'Branch Tender', at: 60 },
-  { name: 'Chime Listener', at: 100 },
-  { name: 'Grove Keeper', at: 150 },
-  { name: 'Wind Whisperer', at: 210 },
-  { name: 'Bloom Keeper', at: 280 },
-  { name: 'Sky Gardener', at: 360 },
+  { name: 'Sprout', at: 8 },
+  { name: 'Little Gardener', at: 20 },
+  { name: 'Branch Tender', at: 40 },
+  { name: 'Chime Listener', at: 70 },
+  { name: 'Grove Keeper', at: 110 },
+  { name: 'Wind Whisperer', at: 160 },
+  { name: 'Bloom Keeper', at: 210 },
+  { name: 'Sky Gardener', at: 260 },
 ];
 
 /** The story's last title: earned by finishing all six groves, not by collecting leaves. */

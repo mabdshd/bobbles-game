@@ -1,7 +1,7 @@
 {
   "name": "bobbles",
   "private": true,
-  "version": "0.9.1",
+  "version": "0.14.0",
   "type": "module",
   "description": "A calm balance puzzle: hang the Bobbles and bring a sky garden back to life.",
   "license": "UNLICENSED",
@@ -24,6 +24,7 @@
     "@capacitor/haptics": "^8.0.0",
     "@capacitor/preferences": "^8.0.2",
     "@capacitor/share": "^8.0.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/nunito": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.2.0",
     "react": "^19.0.0",

@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { BALLOON, PARCEL, lookOf, type Feature } from './characters';
+import { BALLOON, PARCEL, lookOf, type Feature, type Top } from './characters';
 
 export type Mood = 'calm' | 'worried' | 'curious' | 'hopeful' | 'joy' | 'held' | 'asleep';
 export type Body = 'plain' | 'balloon' | 'wrapped' | 'sleeper';
@@ -46,6 +46,18 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
   const body = kind === 'balloon' ? BALLOON.body : parcel ? PARCEL.body : look.body;
   const ink = kind === 'balloon' ? BALLOON.ink : parcel ? PARCEL.ink : look.ink;
   const feature = kind === 'balloon' || parcel ? null : look.feature;
+  const top: Top | undefined = kind === 'balloon' || parcel ? undefined : look.top;
+  // Each Bobble's little personality animation. Sleepers stay still; Bramble bristles only when worried,
+  // and Pebble's pebbles wobble only while its branch tips.
+  const quirk =
+    feature === null || mood === 'asleep'
+      ? ''
+      : look.quirk === 'q-bristle'
+        ? mood === 'worried' ? 'q-bristle' : ''
+        : look.quirk === 'q-wobble'
+          ? mood === 'worried' || mood === 'curious' || mood === 'hopeful' ? 'q-wobble' : ''
+          : look.quirk;
+  const quirkDelay = { animationDelay: `${-motion * 0.9}s` };
   const br = Math.max(11, r * 0.42, badgeMin);
   const label = parcel ? '?' : kind === 'balloon' ? `↑${weight}` : String(weight);
   return (
@@ -66,10 +78,10 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
       <g className={mood === 'joy' ? 'cheer' : undefined} style={{ animationDelay: `${motion * 70}ms` }}>
         {ring && <circle r={r + 6} className={ring === 'hint' ? 'ring-hint' : ring === 'swap' ? 'ring-swap' : 'ring-selected'} />}
         {feature === 'ears' && (
-          <>
+          <g className={quirk || undefined} style={quirkDelay}>
             <circle cx={-r * 0.75} cy={-r * 0.7} r={r * 0.3} fill={`url(#${fill})`} />
             <circle cx={r * 0.75} cy={-r * 0.7} r={r * 0.3} fill={`url(#${fill})`} />
-          </>
+          </g>
         )}
         <circle r={r} fill={`url(#${fill})`} stroke={parcel ? PARCEL.edge : 'none'} strokeWidth={1} />
         {parcel && (
@@ -86,7 +98,21 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
           fill={`url(#${gloss})`}
           transform={`rotate(-30 ${-r * 0.36} ${-r * 0.52})`}
         />
-        {feature && <Extras feature={feature} r={r} ink={ink} />}
+        {top && (
+          <g className={quirk || undefined} style={quirkDelay}>
+            <TopPiece top={top} r={r} />
+          </g>
+        )}
+        {feature && (
+          <g className={feature === 'sprout' || feature === 'antenna' ? quirk || undefined : undefined} style={quirkDelay}>
+            <Extras feature={feature} r={r} ink={ink} />
+          </g>
+        )}
+        {feature === 'bow' && quirk && mood !== 'worried' && (
+          <g className="q-sing" style={quirkDelay}>
+            <Note x={r * 0.95} y={-r * 0.95} s={r * 0.32} ink={ink} />
+          </g>
+        )}
         <Face mood={mood} r={r} ink={ink} delay={motion * 0.7} />
         {twin === 1 ? (
           <Flower cx={r * 0.72} cy={-r * 0.82} s={r * 0.22} />
@@ -265,6 +291,88 @@ function Face({ mood, r, ink, delay = 0 }: { mood: Mood; r: number; ink: string;
       </g>
       {mouth}
       {extra}
+    </g>
+  );
+}
+
+/** Something on top that changes the outline (Batch 7): every Bobble stays recognisable as a silhouette. */
+function TopPiece({ top, r }: { top: Top; r: number }) {
+  switch (top) {
+    case 'hat':
+      return (
+        <g transform={`rotate(-8 0 ${-r * 0.8})`}>
+          <path
+            d={`M${-r * 0.42} ${-r * 0.8} Q${-r * 0.4} ${-r * 1.22} 0 ${-r * 1.22} Q${r * 0.4} ${-r * 1.22} ${r * 0.42} ${-r * 0.8} Z`}
+            fill="#E9C46A"
+            stroke="#B8923E"
+            strokeWidth={1}
+          />
+          <path d={`M${-r * 0.41} ${-r * 0.9} Q0 ${-r * 0.97} ${r * 0.41} ${-r * 0.9}`} stroke="#5E9E62" strokeWidth={r * 0.09} fill="none" />
+          <ellipse cx={0} cy={-r * 0.8} rx={r * 0.88} ry={r * 0.16} fill="#F0D27E" stroke="#B8923E" strokeWidth={1} />
+        </g>
+      );
+    case 'leaf': {
+      const s = r * 0.42;
+      const shape = [
+        [0, -1], [0.18, -0.6], [0.55, -0.75], [0.42, -0.4], [0.75, -0.25], [0.35, -0.15], [0.12, 0],
+        [-0.12, 0], [-0.35, -0.15], [-0.75, -0.25], [-0.42, -0.4], [-0.55, -0.75], [-0.18, -0.6],
+      ];
+      const pts = shape.map(([x, y]) => `${x * s},${y * s}`).join(' ');
+      return (
+        <g transform={`translate(${-r * 0.42} ${-r * 0.82}) rotate(-24)`}>
+          <line x1={0} y1={0} x2={0} y2={s * 0.35} stroke="#8A3A1C" strokeWidth={1.4} />
+          <polygon points={pts} fill="#D9532B" stroke="#A33A1A" strokeWidth={0.8} />
+        </g>
+      );
+    }
+    case 'spikes': {
+      const p = (a: number, d: number) => `${Math.cos(a) * d * r},${Math.sin(a) * d * r}`;
+      return (
+        <g fill="#6B4A33">
+          {[-112, -90, -68].map((deg) => {
+            const a = (deg * Math.PI) / 180;
+            return <polygon key={deg} points={`${p(a - 0.12, 0.9)} ${p(a, 1.36)} ${p(a + 0.12, 0.9)}`} />;
+          })}
+        </g>
+      );
+    }
+    case 'pebbles':
+      return (
+        <g stroke="#6E685C" strokeWidth={1}>
+          <ellipse cx={0} cy={-r * 1.04} rx={r * 0.3} ry={r * 0.14} fill="#9A9487" />
+          <ellipse cx={r * 0.04} cy={-r * 1.24} rx={r * 0.19} ry={r * 0.1} fill="#BDB7AA" />
+          <ellipse cx={-r * 0.03} cy={-r * 1.28} rx={r * 0.07} ry={r * 0.03} fill="#FFFFFF" stroke="none" opacity={0.6} />
+        </g>
+      );
+    case 'moss':
+      return (
+        <g>
+          {[-125, -90, -55].map((deg) => {
+            const a = (deg * Math.PI) / 180;
+            const size = r * 0.24;
+            const cx = Math.cos(a) * r * 0.86;
+            const cy = Math.sin(a) * r * 0.86;
+            return (
+              <g key={deg} transform={`rotate(${deg + 90} ${cx} ${cy})`}>
+                <ellipse cx={cx} cy={cy} rx={size * 1.35} ry={size * 0.7} fill="#6E8F55" />
+                <ellipse cx={cx - size * 0.3} cy={cy - size * 0.2} rx={size * 0.6} ry={size * 0.3} fill="#8DB06B" />
+              </g>
+            );
+          })}
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
+/** Wren's little music note, floating up now and then. */
+function Note({ x, y, s, ink }: { x: number; y: number; s: number; ink: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`} fill={ink}>
+      <ellipse cx={0} cy={0} rx={s * 0.5} ry={s * 0.36} transform="rotate(-20)" />
+      <rect x={s * 0.38} y={-s * 1.5} width={s * 0.14} height={s * 1.5} />
+      <path d={`M${s * 0.52} ${-s * 1.5} q${s * 0.5} ${s * 0.25} ${s * 0.35} ${s * 0.8}`} stroke={ink} strokeWidth={s * 0.14} fill="none" />
     </g>
   );
 }

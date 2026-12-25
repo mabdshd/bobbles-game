@@ -1,5 +1,5 @@
 import { useEffect, type KeyboardEvent } from 'react';
-import { CAMPAIGN, WORLDS } from './engine/engine';
+import { CAMPAIGN, STARLIT, WORLDS } from './engine/engine';
 import { LEVELS } from './levels';
 import type { LevelRecord, Save } from './progress';
 
@@ -297,7 +297,7 @@ export function Home({ tod, save, onBranch, onLocked, onOpen }: Props) {
       { src: 'glowing_star_3d.png', x: 88, w: 18, y: 175, z: 3, cls: 'float' },
     );
   }
-  const playEndless = () => onOpen(save.reached);
+  const playEndless = () => onOpen(STARLIT + save.starlit);
 
   return (
     <div className={`garden tod-${tod}`} style={{ background: `linear-gradient(${top}, ${bottom})` }}>
@@ -323,7 +323,7 @@ export function Home({ tod, save, onBranch, onLocked, onOpen }: Props) {
               <Island />
               <div className="grove-label">
                 <b>The Old Tree</b>
-                <small>{allBloom ? (endlessOpen ? 'Starlit Sky · Play' : 'In full bloom') : 'Asleep until every grove blooms'}</small>
+                <small>{allBloom ? (endlessOpen ? 'Starlit Sky. Tap to play' : 'In full bloom') : 'Asleep until every grove blooms'}</small>
               </div>
             </div>
           </div>

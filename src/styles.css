@@ -1203,3 +1203,146 @@ html, body { overscroll-behavior: none; }
 @keyframes guide-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(226, 179, 60, 0); } 50% { box-shadow: 0 0 0 6px rgba(226, 179, 60, 0.45); } }
 .still .controls button.glow { animation: none; box-shadow: 0 0 0 3px rgba(226, 179, 60, 0.6); }
 @media (prefers-reduced-motion: reduce) { .controls button.glow { animation: none; box-shadow: 0 0 0 3px rgba(226, 179, 60, 0.6); } }
+
+/* ===== Batch 6C: named levels and finales ===== */
+.special-ring { fill: none; stroke: #E2B33C; stroke-width: 3; }
+.special-ring.finale { stroke-width: 4; stroke-dasharray: 2 5; stroke-linecap: round; }
+.name-card { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 28px; border: none; border-radius: 22px; background: rgba(255, 253, 248, 0.95); box-shadow: 0 10px 30px rgba(60, 40, 20, 0.18); color: var(--ink); font: inherit; cursor: pointer; animation: name-in 1.9s ease-in-out both; }
+.name-kicker { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #B07A2A; }
+.name-title { font-size: 26px; font-weight: 900; white-space: nowrap; }
+@keyframes name-in { 0% { opacity: 0; transform: translate(-50%, -44%); } 15%, 80% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -52%); } }
+.still .name-card { animation: none; }
+@media (prefers-reduced-motion: reduce) { .name-card { animation: none; } }
+.grew.bloom .grew-grove { width: 120px; }
+.grew.bloom .grew-grove .plants { height: 70px; }
+.grew.bloom .grew-text { font-weight: 800; color: #2F5A36; }
+
+/* ===== Batch 7: the Bobbles' personalities ===== */
+.q-flutter, .q-bob, .q-sing, .q-tip, .q-sway, .q-bristle, .q-wobble, .q-twitch, .q-moss { transform-box: fill-box; }
+.q-flutter { transform-origin: 20% 100%; animation: q-flutter 4.5s ease-in-out infinite; }
+@keyframes q-flutter { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-12deg); } 86% { transform: rotate(8deg); } 93% { transform: rotate(-4deg); } }
+.q-bob { transform-origin: 100% 100%; animation: q-bob 3.8s ease-in-out infinite; }
+@keyframes q-bob { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(10deg); } 80% { transform: rotate(-6deg); } 90% { transform: rotate(3deg); } }
+.q-sing { transform-origin: center; opacity: 0; animation: q-sing 7s ease-out infinite; }
+@keyframes q-sing { 0%, 78% { opacity: 0; transform: translate(0, 0); } 84% { opacity: 0.9; } 100% { opacity: 0; transform: translate(6px, -16px); } }
+.q-tip { transform-origin: 50% 100%; animation: q-tip 6s ease-in-out infinite; }
+@keyframes q-tip { 0%, 80%, 100% { transform: rotate(0); } 86% { transform: rotate(-7deg); } 93% { transform: rotate(3deg); } }
+.q-sway { transform-origin: 50% 100%; animation: q-sway 5s ease-in-out infinite; }
+@keyframes q-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.q-bristle { transform-origin: 50% 100%; animation: q-bristle 0.9s ease-in-out infinite; }
+@keyframes q-bristle { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.18); } }
+.q-wobble { transform-origin: 50% 100%; animation: q-wobble 1.1s ease-in-out infinite; }
+@keyframes q-wobble { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+.q-twitch { transform-origin: 50% 100%; animation: q-twitch 6.5s ease-in-out infinite; }
+@keyframes q-twitch { 0%, 88%, 100% { transform: scale(1, 1); } 91% { transform: scale(1.05, 0.9); } 94% { transform: scale(1, 1); } }
+.q-moss { transform-origin: 50% 100%; animation: q-moss 8s ease-in-out infinite; }
+@keyframes q-moss { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+.still .q-flutter, .still .q-bob, .still .q-sing, .still .q-tip, .still .q-sway, .still .q-bristle, .still .q-wobble, .still .q-twitch, .still .q-moss { animation: none; }
+@media (prefers-reduced-motion: reduce) { .q-flutter, .q-bob, .q-sing, .q-tip, .q-sway, .q-bristle, .q-wobble, .q-twitch, .q-moss { animation: none; } }
+
+/* Landing shows weight */
+.land.light { animation-name: land-light; }
+@keyframes land-light { 0% { transform: scale(1.06, 0.92); } 30% { transform: scale(0.96, 1.06) translateY(-6%); } 60% { transform: scale(1.02, 0.98); } 100% { transform: scale(1, 1); } }
+.land.heavy { animation-name: land-heavy; }
+@keyframes land-heavy { 0% { transform: scale(1.22, 0.76); } 45% { transform: scale(0.96, 1.05); } 75% { transform: scale(1.03, 0.98); } 100% { transform: scale(1, 1); } }
+
+/* Meet the Bobbles (How to play) */
+.meet-title { margin: 14px 0 6px; font-size: 1.1rem; }
+.meet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.meet-card { display: flex; flex-direction: column; align-items: center; padding: 6px 4px 8px; border-radius: 16px; background: #F3ECDF; text-align: center; }
+.meet-card b { font-size: 15px; }
+.meet-card span { font-size: 12px; line-height: 1.2; color: #6F5F51; }
+
+/* ===== Batch 8A: a handmade mobile (theme) ===== */
+/* Thread indigo for text and actions, painted wood, moss felt, marigold only for rewards and hints.
+   Each grove tints its own paper: .app carries grove-0 to grove-6. */
+:root {
+  --thread: #2F3B52;
+  --ink: #2F3B52;
+  --muted: #5A6478;
+  --line: rgba(47, 59, 82, 0.2);
+  --wood: #A8744A;
+  --moss: #5C9A6B;
+  --gold: #EDB23C;
+  --accent: #DFA02C;
+  --paper: #EEF1F4;
+  --card: #FFFCF8;
+  --tag: #FFFCF8;
+  --tag-edge: #D9CFC3;
+  --display: 'Bricolage Grotesque Variable', 'Nunito Variable', system-ui, sans-serif;
+}
+.grove-0 { --tag: #FFF3EA; --tag-edge: #E8BFA6; }
+.grove-1 { --tag: #F1F8EE; --tag-edge: #B9D4B0; }
+.grove-2 { --tag: #F4F1FA; --tag-edge: #C9C0DE; }
+.grove-3 { --tag: #EEF6FC; --tag-edge: #B4D2E8; }
+.grove-4 { --tag: #FFF0E2; --tag-edge: #E5B88C; }
+.grove-5 { --tag: #FDF0F4; --tag-edge: #EDBACB; }
+.grove-6 { --tag: #EEF0F7; --tag-edge: #BFC6DA; }
+
+/* Titles and level names in Bricolage Grotesque; everything else stays Nunito */
+.title h1, .brand h1, .sheet h2, .name-title, .meet-title, .howto-card h3, .grove-label b { font-family: var(--display); font-weight: 700; letter-spacing: -0.01em; }
+.brand h1 { font-weight: 800; }
+.eyebrow { text-transform: none; letter-spacing: 0; font-family: var(--display); font-weight: 700; font-size: 0.95rem; color: var(--muted); }
+.string { stroke: #4A556E; }
+
+/* Buttons: quiet outlines; the one main action is thread indigo with stitching */
+button { background: rgba(255, 255, 255, 0.6); border: 1.5px solid rgba(47, 59, 82, 0.28); box-shadow: none; color: var(--ink); border-radius: 999px; transition: transform 0.08s, background-color 0.15s; }
+button:active { transform: scale(0.97); box-shadow: none; }
+button[aria-pressed='true'] { background: rgba(47, 59, 82, 0.1); border-color: var(--thread); box-shadow: none; }
+button.primary { background: var(--thread); border-color: var(--thread); color: #FFF8F0; box-shadow: none; outline: 1px dashed rgba(255, 255, 255, 0.45); outline-offset: -5px; }
+button.primary:active { box-shadow: none; }
+button:disabled { color: rgba(47, 59, 82, 0.4); border-color: rgba(47, 59, 82, 0.12); }
+button:focus-visible { outline: 3px solid var(--thread); outline-offset: 2px; }
+button.primary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bar button.pill, .bar button.icon, .bar.on-sky button.pill { background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(47, 59, 82, 0.14); box-shadow: none; }
+.play-next.floating { box-shadow: 0 6px 18px rgba(47, 59, 82, 0.22); }
+.play .controls button.confirm { background: #FBEBC4; border-color: var(--accent); box-shadow: none; }
+.switch { border-radius: 16px; }
+.knob { background: rgba(47, 59, 82, 0.08); }
+
+/* Panels are paper tags: a stitched edge, a punched hole with its thread, and a small swing as they settle */
+.scrim { background: rgba(47, 59, 82, 0.32); }
+.sheet { background: var(--tag); border: none; border-radius: 26px; padding-top: 32px; box-shadow: 0 10px 28px rgba(47, 59, 82, 0.16); outline: 1.5px dashed var(--tag-edge); outline-offset: -9px; transform-origin: 50% 0; animation: tag-in 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.sheet::before { content: ''; position: absolute; top: 12px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: rgba(47, 59, 82, 0.16); box-shadow: 0 0 0 2px var(--tag-edge); }
+.sheet::after { content: ''; position: absolute; top: 0; left: 50%; width: 1.5px; height: 14px; margin-left: -0.75px; background: var(--thread); }
+@keyframes tag-in { 0% { opacity: 0; transform: translateY(-16px) rotate(-2.5deg); } 55% { opacity: 1; transform: translateY(2px) rotate(1.2deg); } 80% { transform: rotate(-0.5deg); } 100% { transform: none; } }
+.sheet.result { padding-top: 30px; }
+.sheet.result .controls { background: var(--tag); }
+.title-up { background: #FBEBC4; color: #6B4A12 !important; border-radius: 12px; }
+.track { background: rgba(47, 59, 82, 0.1); }
+.howto-card { background: none; border-radius: 0; border-top: 1.5px dashed var(--tag-edge); padding: 12px 4px 4px; }
+.meet-card { background: none; }
+.meet-card span { color: var(--muted); }
+.name-card { background: var(--tag); outline: 1.5px dashed var(--tag-edge); outline-offset: -8px; box-shadow: 0 10px 28px rgba(47, 59, 82, 0.18); }
+.name-kicker { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--muted); }
+.toast { background: var(--thread); color: #FFF8F0; }
+.play-tag { fill: var(--thread); }
+
+/* Home: quiet paper signs instead of floating pills */
+.grove-label { background: rgba(255, 252, 248, 0.92); border: 1px solid rgba(47, 59, 82, 0.12); box-shadow: none; color: var(--ink); }
+.grove-label small { color: var(--muted); }
+.grove:focus-visible .grove-label { outline: 3px solid var(--thread); }
+.grove-here { background: var(--thread); box-shadow: none; }
+
+/* Hints in marigold; drop targets and selection in thread */
+.ghost { fill: rgba(47, 59, 82, 0.06); stroke: rgba(47, 59, 82, 0.5); }
+.ghost.on { fill: rgba(47, 59, 82, 0.16); stroke: var(--thread); }
+.ghost-string { stroke: rgba(47, 59, 82, 0.5); }
+.ghost.tutor { fill: rgba(223, 160, 44, 0.16); }
+.tutor-hook { fill: rgba(223, 160, 44, 0.16); stroke: var(--accent); }
+.ring-selected { stroke: var(--thread); }
+
+.still .sheet { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+
+/* ===== Batch 8B.0: the paper-cut world, first grove ===== */
+/* On a paper background the top thread reaches up to the paper branch and ends in a small knot */
+.stage.on-art { overflow: visible; }
+.stage.on-art .string { stroke: #3A4660; stroke-width: 1.4; }
+.knot { fill: var(--thread); }
+/* Stitching belongs to the tags only: buttons stay plain */
+button.primary { outline: none; }
+/* The lesson is a quiet note, not an alert box */
+.lesson { display: block; padding: 0; background: none; border-radius: 0; color: #3F7350 !important; font-weight: 800; }
+/* The punched hole looks cut out of the paper */
+.sheet::before { background: rgba(47, 59, 82, 0.3); box-shadow: inset 0 1.5px 2px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--tag-edge); }

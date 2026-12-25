@@ -1,5 +1,6 @@
 import { Character, type Body, type Mood } from './Character';
 import { radius } from './layout';
+import { STARLIT } from './engine/engine';
 
 export interface Intro {
   id: string;
@@ -20,7 +21,7 @@ const INTROS: Record<number, Intro> = {
       { weight: 8, kind: 'plain', mood: 'joy' },
     ],
   },
-  21: {
+  13: {
     id: 'branches',
     title: 'Willow Boughs',
     text: 'Now mobiles hang from mobiles. A little branch pushes like one Bobble as heavy as everyone on it. Make every branch hang still. Old Moss’s tip: tap Guide to see how hard each side pushes.',
@@ -30,7 +31,7 @@ const INTROS: Record<number, Intro> = {
       { weight: 4, kind: 'plain', mood: 'joy' },
     ],
   },
-  46: {
+  29: {
     id: 'sleepers',
     title: 'Hush Hollow',
     text: 'Shh… Sleepyheads are fast asleep and can’t be moved. Build your balance around them.',
@@ -39,7 +40,7 @@ const INTROS: Record<number, Intro> = {
       { weight: 7, kind: 'sleeper', mood: 'asleep' },
     ],
   },
-  71: {
+  45: {
     id: 'balloons',
     title: 'Breezy Heights',
     text: 'Balloons pull UP instead of down. A balloon cancels some of the pull of the Bobbles on its own side.',
@@ -48,7 +49,7 @@ const INTROS: Record<number, Intro> = {
       { weight: 3, kind: 'balloon', mood: 'calm' },
     ],
   },
-  101: {
+  63: {
     id: 'wrapped',
     title: 'Postbird Perch',
     text: 'Surprise parcels! You can’t see what a parcel weighs. Hang it and watch the branch tilt to work it out.',
@@ -57,7 +58,7 @@ const INTROS: Record<number, Intro> = {
       { weight: 3, kind: 'wrapped', mood: 'calm' },
     ],
   },
-  131: {
+  81: {
     id: 'twins',
     title: 'Blossom Bridge',
     text: 'Twins always hold hands, so they must share a branch. Look for the matching heart or flower.',
@@ -66,7 +67,7 @@ const INTROS: Record<number, Intro> = {
       { weight: 3, kind: 'plain', mood: 'joy', twin: true },
     ],
   },
-  161: {
+  [STARLIT + 1]: {
     id: 'endless',
     title: 'Starlit Sky',
     text: 'Every grove is singing! From here the puzzles mix everything and never end. Play as long as you like.',
