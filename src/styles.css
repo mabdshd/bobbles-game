@@ -1638,3 +1638,42 @@ button:disabled { color: rgba(67, 41, 74, 0.4); border-color: rgba(67, 41, 74, 0
 .still .level-sign { animation: none; }
 .still .level-sign.leaving { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .level-sign { animation: none; } .level-sign.leaving { opacity: 0; } }
+
+/* ===== Batch 10D: Settings, credits, reset, the story ===== */
+/* Settings rows: icon, label with a one-line explanation, then the control; thin dividers between rows */
+.group .switch, .group .row { min-height: 58px; padding: 8px 4px; }
+.group > .switch + .switch, .group > .switch + .row, .group > .row + .row, .group > .row + .switch { border-top: 1px solid rgba(67, 41, 74, 0.08); }
+a.row { display: flex; align-items: center; justify-content: space-between; width: 100%; text-decoration: none; color: var(--ink); font-weight: 700; }
+.set-icon { flex: none; width: 22px; height: 22px; margin-right: 14px; color: var(--muted); }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+.row-text small { font-size: 0.8rem; font-weight: 600; color: var(--muted); line-height: 1.3; }
+.row > svg:last-child { flex: none; color: var(--muted); }
+.row.danger, .row.danger .set-icon { color: #A3372E; }
+.about-foot { margin: 16px 8px 8px; text-align: center; }
+.about-foot p { margin: 4px 0; }
+.about-foot .version { color: var(--ink); font-weight: 800; }
+.about-foot .small { margin-top: 10px; font-size: 0.85rem; line-height: 1.45; color: var(--muted); }
+/* Credits */
+.page.sub { z-index: 16; }
+.credit-hero { margin: 10px 0 4px; text-align: center; color: var(--ink); }
+.credit-hero p { margin: 4px 0 0; font-weight: 700; color: var(--muted); }
+.credits-page h3 { margin: 18px 0 4px; font-family: var(--display); font-weight: 800; font-size: 1rem; color: var(--ink); }
+/* Reset: an in-game confirmation, the safe choice first */
+.scrim.top { z-index: 20; }
+.sheet.confirm p { text-align: center; }
+button.danger { background: #A3372E; border-color: #A3372E; color: #FFF8F0; }
+/* The story: the garden stays visible, three beats at the player's pace */
+.story-scrim { background: rgba(43, 26, 48, 0.18); }
+.story-skip { position: absolute; top: 8px; right: 10px; min-height: 40px; padding: 0 12px; border: none; background: none; color: var(--muted); font-weight: 700; }
+.story-skip:active { transform: none; }
+.sheet.intro .story-text { min-height: 3em; margin: 2px 0 6px; font-size: 1.08rem; line-height: 1.45; text-align: center; color: var(--ink); animation: story-in 0.45s ease-out; }
+@keyframes story-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.story-dots { display: flex; justify-content: center; gap: 6px; margin: 2px 0 4px; }
+.story-dots i { width: 7px; height: 7px; border-radius: 999px; background: rgba(67, 41, 74, 0.18); transition: width 0.3s; }
+.story-dots i.on { width: 18px; background: var(--ink); }
+.gust path { fill: none; stroke: rgba(67, 41, 74, 0.3); stroke-width: 2.5; stroke-linecap: round; opacity: 0; animation: gust 1.4s ease-in-out infinite; }
+.gust path:nth-child(2) { animation-delay: 0.35s; }
+.gust path:nth-child(3) { animation-delay: 0.7s; }
+@keyframes gust { 0% { opacity: 0; transform: translateX(-20px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateX(150px); } }
+.still .sheet.intro .story-text, .still .story-dots i { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .sheet.intro .story-text, .gust path { animation: none; } }

@@ -10,7 +10,7 @@ import { Character } from './Character';
 import { Wordmark } from './Wordmark';
 import { Opening } from './Opening';
 import { LOOKS } from './characters';
-import { radius } from './layout';
+import { Story } from './Story';
 import { Play, type Sign, type Solve } from './Play';
 import {
   addLog, finishedAll, goldenMoves, leavesFor, loadDeclines, loadSave, loadSettings, loadUnfinished, logText, nextTitle, resetAll, storeDeclines, storeSave,
@@ -82,12 +82,74 @@ function Leaves({ count, size = 36, pop = false }: { count: number; size?: numbe
   );
 }
 
-function Switch({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+const PRIVACY_URL = 'https://bobblesgame.com/privacy';
+
+type IconName = 'sound' | 'wind' | 'vibrate' | 'calm' | 'count' | 'help' | 'story' | 'feedback' | 'reset' | 'privacy' | 'credits' | 'tool';
+const ICONS: Record<IconName, string> = {
+  sound: 'M4 9v6h4l5 4V5L8 9H4z M16.5 8.5a5 5 0 0 1 0 7 M19 6a8.5 8.5 0 0 1 0 12',
+  wind: 'M3 8h10a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3 M3 16h7',
+  vibrate: 'M8 4h8v16H8z M4 8v8 M20 8v8',
+  calm: 'M5 19c0-8 6-14 14-14 0 8-6 14-14 14z M5 19l8-8',
+  count: 'M9 4L7 20 M17 4l-2 16 M4 9h16 M3 15h16',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14 M12 17.5v.01',
+  story: 'M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z',
+  feedback: 'M4 5h16v11H9l-5 4z',
+  reset: 'M4 12a8 8 0 1 0 2.3-5.6 M4 4v4h4',
+  privacy: 'M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z',
+  credits: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  tool: 'M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z',
+};
+
+function Icon({ name }: { name: IconName }) {
+  return (
+    <svg className="set-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** A settings switch: an icon, a short label, an optional one-line explanation, and the familiar sliding switch. */
+function Switch({ label, hint, icon, on, onClick }: { label: string; hint?: string; icon?: IconName; on: boolean; onClick: () => void }) {
   return (
     <button role="switch" aria-checked={on} className="switch" onClick={onClick}>
-      <span>{label}</span>
+      {icon && <Icon name={icon} />}
+      <span className="row-text">
+        <span>{label}</span>
+        {hint && <small>{hint}</small>}
+      </span>
       <span className={on ? 'knob on' : 'knob'} aria-hidden="true" />
     </button>
+  );
+}
+
+/** A settings row that opens something: a page, an action, or a web page (href). */
+function Row({ label, hint, icon, onClick, href, danger = false }: { label: string; hint?: string; icon?: IconName; onClick?: () => void; href?: string; danger?: boolean }) {
+  const inner = (
+    <>
+      {icon && <Icon name={icon} />}
+      <span className="row-text">
+        <span>{label}</span>
+        {hint && <small>{hint}</small>}
+      </span>
+      {href ? <ExternalIcon /> : <ChevronIcon />}
+    </>
+  );
+  return href ? (
+    <a className={danger ? 'row danger' : 'row'} href={href} target="_blank" rel="noreferrer">
+      {inner}
+    </a>
+  ) : (
+    <button className={danger ? 'row danger' : 'row'} onClick={onClick}>
+      {inner}
+    </button>
+  );
+}
+
+function ExternalIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 4h6v6 M20 4l-9 9 M18 14v5H5V6h5" />
+    </svg>
   );
 }
 
@@ -137,6 +199,9 @@ export function App() {
   const [cheer, setCheer] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [howto, setHowto] = useState(false);
+  const [credits, setCredits] = useState(false);
+  /** Reset progress is waiting for the player to confirm. */
+  const [confirmReset, setConfirmReset] = useState(false);
   const [garden, setGarden] = useState(false);
   /** A new Starlit Sky level is being made. */
   const [building, setBuilding] = useState(false);
@@ -223,11 +288,15 @@ export function App() {
       // Back closes an open menu first, and stays on the same screen.
       if (overlay.current > 0) {
         overlay.current -= 1;
-        if (overlay.current > 0) setHowto(false);
-        else {
+        if (overlay.current > 0) {
+          setHowto(false);
+          setCredits(false);
+        } else {
           setMenu(false);
           setHowto(false);
+          setCredits(false);
           setGarden(false);
+          setConfirmReset(false);
         }
         return;
       }
@@ -370,12 +439,25 @@ export function App() {
     overlay.current += 1;
     setHowto(true);
   };
+  /** Credits and licences: a page on top of Settings, like How to play. */
+  const openCredits = () => {
+    window.history.pushState({ ...(window.history.state ?? {}), overlay: true }, '');
+    overlay.current += 1;
+    setCredits(true);
+  };
+  /** Replay the story: it shows again on the garden. */
+  const replayStory = () => {
+    update({ ...save, seen: save.seen.filter((x) => x !== 'story3') });
+    closeOverlay();
+  };
   const closeOverlay = () => {
     if (overlay.current > 0) window.history.back();
     else {
       setMenu(false);
       setHowto(false);
+      setCredits(false);
       setGarden(false);
+      setConfirmReset(false);
     }
   };
 
@@ -470,7 +552,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.23.0 play notes\n' +
+      'Bobbles 0.24.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -496,7 +578,8 @@ export function App() {
   };
 
   const reset = () => {
-    if (!window.confirm('Erase all progress, leaves and titles?')) return;
+    setConfirmReset(false);
+    setCredits(false);
     pendingSave.current = null;
     window.clearTimeout(saveTimer.current);
     resetAll();
@@ -743,27 +826,14 @@ export function App() {
         </div>
       )}
 
-      {screen === 'home' && !save.seen.includes('story3') && (
-        <div className="scrim">
-          <section className="sheet intro story" role="dialog" aria-modal="true" aria-labelledby="story-title">
-            <svg className="story-mobile" viewBox="-150 -46 300 150" aria-hidden="true">
-              <line x1={-138} y1={-36} x2={138} y2={-40} className="wood-shadow" />
-              <line x1={-138} y1={-38} x2={138} y2={-42} className="branch" />
-              <line x1={0} y1={-40} x2={0} y2={0} className="string" />
-              <line x1={-112} y1={0} x2={112} y2={0} className="beam" />
-              <circle cx={0} cy={0} r={6} className="pivot" />
-              <line x1={-96} y1={0} x2={-96} y2={30} className="string" />
-              <Character x={-96} y={30 + radius(2)} r={radius(2)} weight={2} kind="plain" mood="joy" />
-              <line x1={32} y1={0} x2={32} y2={30} className="string" />
-              <Character x={32} y={30 + radius(6)} r={radius(6)} weight={6} kind="plain" mood="joy" />
-            </svg>
-            <h2 id="story-title">The Hanging Garden</h2>
-            <p>High above the clouds, a garden hangs from the Old Tree. Last night the Great Gust tangled it. Balance the Bobbles to make it grow again.</p>
-            <button className="primary wide" onClick={() => update({ ...save, seen: [...save.seen, 'story3'] })}>
-              Let’s begin
-            </button>
-          </section>
-        </div>
+      {screen === 'home' && !opening && !save.seen.includes('story3') && (
+        <Story
+          still={settings.reduceMotion}
+          onFinish={(play) => {
+            update({ ...save, seen: [...save.seen, 'story3'] });
+            if (play) open(1);
+          }}
+        />
       )}
 
       {garden && (
@@ -780,8 +850,7 @@ export function App() {
               <div className="fill" style={{ width: `${pct}%` }} />
             </div>
             <div className="controls">
-              <button onClick={() => openOverlay('menu')}>Settings</button>
-              <button className="primary" onClick={closeOverlay}>
+              <button className="primary wide" onClick={closeOverlay}>
                 Close
               </button>
             </div>
@@ -803,69 +872,109 @@ export function App() {
           <div className="page-body">
             <h2 className="group-title">Sound and feel</h2>
             <div className="group">
-              <Switch label="Sound" on={settings.sound} onClick={() => toggle('sound')} />
-              <Switch label="Garden sounds" on={settings.ambience} onClick={() => toggle('ambience')} />
-              <Switch label="Vibration" on={settings.vibration} onClick={() => toggle('vibration')} />
+              <Switch icon="sound" label="Sound" hint="All game sounds" on={settings.sound} onClick={() => toggle('sound')} />
+              <Switch icon="wind" label="Background sounds" hint="Wind and distant chimes" on={settings.ambience} onClick={() => toggle('ambience')} />
+              <Switch icon="vibrate" label="Vibration" hint="A gentle tap when a branch hangs still" on={settings.vibration} onClick={() => toggle('vibration')} />
             </div>
             <h2 className="group-title">Comfort</h2>
             <div className="group">
-              <Switch label="Reduce motion" on={settings.reduceMotion} onClick={() => toggle('reduceMotion')} />
-              <Switch label="Show moves while playing" on={settings.showMoves} onClick={() => toggle('showMoves')} />
+              <Switch icon="calm" label="Reduce motion" hint="Calmer, gentler animations" on={settings.reduceMotion} onClick={() => toggle('reduceMotion')} />
+              <Switch icon="count" label="Show move count" hint="While you play" on={settings.showMoves} onClick={() => toggle('showMoves')} />
             </div>
             <h2 className="group-title">Help</h2>
             <div className="group">
-              <button className="row" onClick={openHowto}>
-                How to play
-                <ChevronIcon />
-              </button>
-              {TESTING && (
-                <button className="row" onClick={sendNotes}>
-                  Send feedback to the maker
-                  <ChevronIcon />
-                </button>
-              )}
+              <Row icon="help" label="How to play" onClick={openHowto} />
+              <Row icon="story" label="Replay the story" onClick={replayStory} />
+              {TESTING && <Row icon="feedback" label="Send feedback to the maker" onClick={sendNotes} />}
+            </div>
+            <h2 className="group-title">Progress</h2>
+            <div className="group">
+              <Row icon="reset" label="Reset progress" hint="Start the garden again" danger onClick={() => setConfirmReset(true)} />
             </div>
             {tester && (
               <>
                 <h2 className="group-title">Tester tools</h2>
                 <div className="group">
-                  <button className="row" onClick={copyLog}>
-                    {copied ? 'Copied' : 'Copy tester log'}
-                  </button>
-                  <button className="row" onClick={copyPerf}>
-                    {perfCopied ? 'Copied' : 'Copy stutter log'}
-                  </button>
-                  <button
-                    className="row"
+                  <Row icon="tool" label={copied ? 'Copied' : 'Copy tester log'} onClick={copyLog} />
+                  <Row icon="tool" label={perfCopied ? 'Copied' : 'Copy stutter log'} onClick={copyPerf} />
+                  <Row
+                    icon="tool"
+                    label="Clear stutter log"
                     onClick={() => {
                       perfClear();
                       setPerfCopied(false);
                       setToast('Stutter log cleared.');
                     }}
-                  >
-                    Clear stutter log
-                  </button>
-                  <button className="row" onClick={jump}>
-                    Jump to level
-                  </button>
-                  <button className="row" onClick={reset}>
-                    Reset progress
-                  </button>
+                  />
+                  <Row icon="tool" label="Jump to level" onClick={jump} />
                 </div>
               </>
             )}
             <h2 className="group-title">About</h2>
-            <div className="group about">
+            <div className="group">
+              <Row icon="privacy" label="Privacy policy" hint="Bobbles collects nothing about you" href={PRIVACY_URL} />
+              <Row icon="credits" label="Credits and licences" onClick={openCredits} />
+            </div>
+            <div className="about-foot">
               <p className="version" onClick={tapVersion}>
-                Version 0.23.0
+                Version 0.24.0
               </p>
-              <p>Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
-              <p>
-                Art: Microsoft Fluent Emoji (<a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">MIT licence</a>)
-              </p>
+              <p>Made by Abdullah Shahid</p>
+              <p className="small">Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
             </div>
           </div>
         </section>
+      )}
+
+      {credits && (
+        <section className="page sub" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+          <header className="bar page-bar">
+            <button className="icon" onClick={closeOverlay} aria-label="Back">
+              <BackIcon />
+            </button>
+            <div className="title">
+              <h1 id="credits-title">Credits</h1>
+            </div>
+            <span className="bar-gap" aria-hidden="true" />
+          </header>
+          <div className="page-body credits-page">
+            <div className="credit-hero">
+              <Wordmark size={40} />
+              <p>The Hanging Garden</p>
+            </div>
+            <h3>Made by</h3>
+            <p>Abdullah Shahid</p>
+            <h3>Art</h3>
+            <p>
+              The 3D pictures are Microsoft Fluent Emoji, used under the{' '}
+              <a href="/art/fluent/LICENSE-fluent-emoji.txt" target="_blank" rel="noreferrer">
+                MIT licence
+              </a>
+              . The Bobbles, the sun and the garden islands are drawn for this game.
+            </p>
+            <h3>Type</h3>
+            <p>Nunito and DynaPuff, used under the SIL Open Font Licence.</p>
+            <h3>Sound</h3>
+            <p>Every chime and breeze is made live on your phone. There are no recordings.</p>
+            <h3>Thank you</h3>
+            <p>To everyone who tested the garden and shared what they felt.</p>
+          </div>
+        </section>
+      )}
+
+      {menu && confirmReset && (
+        <div className="scrim top" onClick={() => setConfirmReset(false)}>
+          <section className="sheet confirm" role="alertdialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-text" onClick={(e) => e.stopPropagation()}>
+            <h2 id="reset-title">Start the garden again?</h2>
+            <p id="reset-text">This erases every level, leaf and title on this phone. It can’t be undone.</p>
+            <div className="controls">
+              <button onClick={() => setConfirmReset(false)}>Keep my garden</button>
+              <button className="danger" onClick={reset}>
+                Erase everything
+              </button>
+            </div>
+          </section>
+        </div>
       )}
 
       {howto && (
