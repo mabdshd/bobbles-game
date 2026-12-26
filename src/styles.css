@@ -1269,7 +1269,7 @@ html, body { overscroll-behavior: none; }
   --card: #FFFCF8;
   --tag: #FFFCF8;
   --tag-edge: #D9CFC3;
-  --display: 'Bricolage Grotesque Variable', 'Nunito Variable', system-ui, sans-serif;
+  --display: 'Nunito Variable', system-ui, sans-serif;
 }
 .grove-0 { --tag: #FFF3EA; --tag-edge: #E8BFA6; }
 .grove-1 { --tag: #F1F8EE; --tag-edge: #B9D4B0; }
@@ -1279,7 +1279,7 @@ html, body { overscroll-behavior: none; }
 .grove-5 { --tag: #FDF0F4; --tag-edge: #EDBACB; }
 .grove-6 { --tag: #EEF0F7; --tag-edge: #BFC6DA; }
 
-/* Titles and level names in Bricolage Grotesque; everything else stays Nunito */
+/* Titles and level names in Nunito ExtraBold */
 .title h1, .brand h1, .sheet h2, .name-title, .meet-title, .howto-card h3, .grove-label b { font-family: var(--display); font-weight: 700; letter-spacing: -0.01em; }
 .brand h1 { font-weight: 800; }
 .eyebrow { text-transform: none; letter-spacing: 0; font-family: var(--display); font-weight: 700; font-size: 0.95rem; color: var(--muted); }
@@ -1373,3 +1373,124 @@ button.primary { outline: none; }
 .credits { opacity: 1; }
 .grove.locked .grove-label { opacity: 1; }
 .vine-num.faint { fill: var(--muted); }
+
+/* ===== Batch 9A: deep plum ink, clean panels, Settings and How to play as pages ===== */
+:root {
+  --thread: #43294A;
+  --ink: #43294A;
+  --muted: #6E5872;
+  --line: rgba(67, 41, 74, 0.2);
+  --paper: #FBF6F4;
+}
+.string { stroke: #5A4560; }
+.brand-sub { color: #5E4A63; }
+/* Everything that used the old slate now uses plum */
+button { border-color: rgba(67, 41, 74, 0.26); }
+button[aria-pressed='true'] { background: rgba(67, 41, 74, 0.1); }
+button:disabled { color: rgba(67, 41, 74, 0.4); border-color: rgba(67, 41, 74, 0.12); }
+.bar button.pill, .bar button.icon, .bar.on-sky button.pill { border-color: rgba(67, 41, 74, 0.14); }
+.play-next.floating { box-shadow: 0 6px 18px rgba(67, 41, 74, 0.22); }
+.scrim { background: rgba(43, 26, 48, 0.34); }
+.track { background: rgba(67, 41, 74, 0.1); }
+.grove-label { border-color: rgba(67, 41, 74, 0.12); }
+.ghost { fill: rgba(67, 41, 74, 0.06); stroke: rgba(67, 41, 74, 0.5); }
+.ghost.on { fill: rgba(67, 41, 74, 0.16); }
+.ghost.on.swap { fill: rgba(62, 127, 181, 0.16); stroke: #3E7FB5; }
+.ghost-string { stroke: rgba(67, 41, 74, 0.5); }
+.switch:active { background: rgba(67, 41, 74, 0.05); }
+.knob { background: rgba(67, 41, 74, 0.18); }
+.knob::after { box-shadow: 0 1px 3px rgba(67, 41, 74, 0.35); }
+/* Guide numbers: each on its own half of the branch; the harder-pushing side is bold */
+.push { fill: var(--muted); }
+.push.heavy { fill: var(--ink); font-weight: 900; }
+
+/* Clean panels: no stitching. Only the results card keeps its thread, hole and small swing */
+.sheet { outline: none; padding-top: 22px; box-shadow: 0 12px 32px rgba(67, 41, 74, 0.16); animation: rise 0.35s ease-out; }
+.sheet::before, .sheet::after { content: none; }
+.sheet.result { padding-top: 30px; animation: tag-in 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.sheet.result::before { content: ''; background: rgba(67, 41, 74, 0.3); box-shadow: inset 0 1.5px 2px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--tag-edge); }
+.sheet.result::after { content: ''; }
+.name-card { outline: none; box-shadow: 0 12px 32px rgba(67, 41, 74, 0.18); }
+.howto-card { border-top: 1px solid rgba(67, 41, 74, 0.12); }
+.still .sheet, .still .sheet.result { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet.result { animation: none; } }
+
+/* Full-screen pages: Settings, and How to play on top of it */
+.page { position: absolute; inset: 0; z-index: 15; display: flex; flex-direction: column; padding: calc(8px + var(--safe-top)) 12px calc(12px + var(--safe-bottom)); background: var(--tag); text-align: left; animation: page-in 0.28s ease-out; }
+.page.howto { z-index: 16; max-height: none; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 4px 28px; }
+.page-body p { margin: 0 0 10px; color: var(--muted); }
+.page-body .small { font-size: 0.92rem; }
+.bar-gap { flex: none; width: 48px; }
+.group-title { margin: 20px 8px 8px; font-family: var(--display); font-size: 0.95rem; font-weight: 700; color: var(--muted); }
+.group-title:first-child { margin-top: 6px; }
+.group { padding: 4px 14px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 1px 4px rgba(67, 41, 74, 0.08); }
+.group .switch { border-bottom: none; }
+.row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 4px; border: none; border-radius: 0; background: none; text-align: left; }
+.row:active { transform: none; background: rgba(67, 41, 74, 0.05); }
+.about p { margin: 12px 4px; font-size: 0.9rem; line-height: 1.45; }
+.about .version { color: var(--ink); font-weight: 700; }
+@keyframes page-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.still .page { animation: none; }
+@media (prefers-reduced-motion: reduce) { .page { animation: none; } }
+
+/* ===== Batch 9A.1: the Bobbles wordmark, Nunito headings, Settings rows ===== */
+/* All headings are Nunito ExtraBold: one rounded family for the whole interface */
+:root { --display: 'Nunito Variable', system-ui, sans-serif; }
+.title h1, .sheet h2, .name-title, .meet-title, .howto-card h3, .grove-label b { font-family: var(--display); font-weight: 800; letter-spacing: 0; }
+/* The wordmark: DynaPuff letters on a bouncy line, with Maple hanging as the first "o" */
+.brand h1 { margin: 0; font-size: inherit; line-height: 1; }
+.brand-sub { margin-top: 4px; }
+.wordmark { display: inline-flex; align-items: baseline; font-family: 'DynaPuff', 'Nunito Variable', system-ui, sans-serif; font-weight: 600; line-height: 1; letter-spacing: -0.01em; color: inherit; }
+.wm-letter { display: inline-block; }
+.wm-bobble { display: inline-block; width: 0.72em; height: 1.15em; margin: 0 0.02em 0 0.01em; overflow: visible; transform-origin: 50% 0; animation: wm-swing 5s ease-in-out infinite; }
+@keyframes wm-swing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.still .wm-bobble { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wm-bobble { animation: none; } }
+/* Settings rows stretch to the full width, so switches sit on the right edge */
+.group .switch { width: 100%; }
+
+/* ===== Batch 9B: Home and the level path ===== */
+/* Home: nothing behind the buttons */
+.grove-cloud { top: 34%; }
+.garden-sun { top: calc(104px + var(--safe-top)); right: 20px; width: 50px; }
+/* Slightly bigger islands, with room below each for its sign */
+.grove { margin-top: 112px; width: 86%; max-width: 350px; }
+.grove.summit { margin-top: 0; }
+.vine { top: -112px; }
+.grove-swing { transform-origin: 50% -112px; }
+/* Each grove's name is a small sign hanging under its island on two threads */
+.grove-label { top: calc(100% + 12px); bottom: auto; }
+.grove-label::before, .grove-label::after { content: ''; position: absolute; top: -12px; width: 1.5px; height: 12px; background: rgba(67, 41, 74, 0.35); }
+.grove-label::before { left: 28%; }
+.grove-label::after { right: 28%; }
+/* The current grove centres above the next-step card */
+.garden-scroll { scroll-padding: 96px 0 170px; }
+.garden-col { padding-bottom: 210px; }
+/* The next-step card: where you are, how close the grove is to growing, and Play */
+.next-card { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; padding: 12px 12px 12px 16px; border-radius: 22px; background: rgba(255, 253, 251, 0.95); box-shadow: 0 8px 24px rgba(67, 41, 74, 0.16); }
+.next-info { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.next-info b { font-size: 1rem; font-weight: 800; color: var(--ink); }
+.next-info span { font-size: 0.85rem; color: var(--muted); }
+.next-track { height: 6px; margin-top: 6px; border-radius: 999px; background: rgba(67, 41, 74, 0.1); overflow: hidden; }
+.next-track div { height: 100%; border-radius: 999px; background: var(--moss); }
+.next-card .play-next { flex: none; margin: 0; min-height: 52px; padding: 0 20px; font-size: 1.05rem; box-shadow: none; }
+/* Level path: the path continues behind the Play button, which floats over the clouds */
+.branch-scroll { margin-bottom: -84px; }
+.branch-scroll + .play-next { position: relative; z-index: 2; box-shadow: 0 6px 18px rgba(67, 41, 74, 0.22); }
+/* Locked levels are soft beads; labels get plum outlines */
+.locked-dot { fill: rgba(255, 253, 251, 0.88); stroke: rgba(67, 41, 74, 0.2); stroke-width: 1.5; }
+.level-tag { stroke: rgba(67, 41, 74, 0.16); }
+
+/* ===== Batch 9C: opening animation and loading ===== */
+/* The game fades in softly after Maple's opening swing */
+.app { animation: app-in 0.3s ease-out; }
+@keyframes app-in { from { opacity: 0; } }
+/* While a new Starlit level is made: a swinging Bobble, shown only if it takes a moment */
+.loading { position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(255, 253, 251, 0.85); color: var(--ink); opacity: 0; animation: fade-in 0.25s ease-out 0.15s forwards; }
+.loading p { margin: 0; font-weight: 700; color: var(--muted); }
+.swinging { transform-origin: 50% 0; animation: swing 2.2s ease-in-out infinite; }
+@keyframes swing { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+@keyframes fade-in { to { opacity: 1; } }
+.still.app, .still .swinging { animation: none; }
+@media (prefers-reduced-motion: reduce) { .app, .swinging { animation: none; } }

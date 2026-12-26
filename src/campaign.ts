@@ -65,3 +65,9 @@ export function puzzleFor(n: number): Puzzle {
   keep(n, p);
   return p;
 }
+
+/** True when a level can be shown at once (a campaign level, or a Starlit level already made). */
+export function hasPuzzle(n: number): boolean {
+  if (n >= 1 && n <= LEVELS.length) return true;
+  return memo.has(n) || looksLikePuzzle(loadStore()[n]);
+}

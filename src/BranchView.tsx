@@ -33,12 +33,9 @@ function smooth(p: Pt[]): string {
   return d;
 }
 
-function seeded(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a * 1103515245 + 12345) & 0x7fffffff;
-    return a / 0x7fffffff;
-  };
+/** Which side of its level a label sits on (a decoration goes on the other side). */
+function sideOf(p: Pt, k: number): number {
+  return Math.abs(p.x - W / 2) < 24 ? (k % 2 ? 1 : -1) : p.x > W / 2 ? 1 : -1;
 }
 
 /** 3D plants along the sides of the path, different in each grove. */
@@ -51,20 +48,18 @@ const DECOR: string[][] = [
   ['cherry_blossom_3d.png', 'hibiscus_3d.png', 'butterfly_3d.png', 'rose_3d.png'],
 ];
 
-function Decorations({ world, height }: { world: number; height: number }) {
-  const rand = seeded(world * 97 + 13);
+/** Plants in a calm rhythm: beside every other level, at the screen edge away from its label, all the same size. */
+function Decorations({ world, pts }: { world: number; pts: Pt[] }) {
   const set = DECOR[Math.max(0, Math.min(DECOR.length - 1, world))];
   const items: ReactElement[] = [];
-  let k = 0;
-  for (let y = 90; y < height - 200; y += 110) {
-    const left = k % 2 === 0;
-    const size = 24 + rand() * 12;
-    const x = left ? 16 + rand() * 40 : 300 + rand() * 40;
+  pts.forEach((p, k) => {
+    if (k % 2 === 0) return;
+    const x = sideOf(p, k) > 0 ? 34 : W - 34;
+    const size = 28;
     items.push(
-      <image key={'d' + k} href={'/art/fluent/' + set[k % set.length]} x={x - size / 2} y={y - size / 2} width={size} height={size} opacity={0.9} />,
+      <image key={'d' + k} href={'/art/fluent/' + set[(k >> 1) % set.length]} x={x - size / 2} y={p.y - size / 2} width={size} height={size} opacity={0.9} />,
     );
-    k++;
-  }
+  });
   return <g aria-hidden="true">{items}</g>;
 }
 
@@ -114,7 +109,7 @@ export function BranchView({ world, save, onOpen }: Props) {
             <stop offset="1" stopColor="#FFFFFF" stopOpacity={1} />
           </linearGradient>
         </defs>
-        <Decorations world={world} height={H} />
+        <Decorations world={world} pts={pts} />
         <path d={vine} fill="none" stroke="rgba(40,60,40,0.16)" strokeWidth={14} strokeLinecap="round" transform="translate(0 3)" />
         <path d={vine} fill="none" stroke="#4F7A52" strokeWidth={12} strokeLinecap="round" />
         <path d={vine} fill="none" stroke="#6FA46F" strokeWidth={7} strokeLinecap="round" />
@@ -205,7 +200,7 @@ export function BranchView({ world, save, onOpen }: Props) {
                 </>
               ) : (
                 <>
-                  <circle cx={p.x} cy={p.y} r={13} fill="#E4DACB" stroke="#FFFFFF" strokeWidth={2} />
+                  <circle className="locked-dot" cx={p.x} cy={p.y} r={14} />
                   <text className="vine-num faint" x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central">
                     {n}
                   </text>

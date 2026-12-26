@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appId: 'com.bobblesgame.app',
   appName: 'Bobbles',
   webDir: 'dist',
-  backgroundColor: '#F8DFC8',
+  backgroundColor: '#9ED3F2',
   plugins: {
     SystemBars: { insetsHandling: 'css', style: 'LIGHT' },
   },

@@ -113,6 +113,14 @@ function CloudSea({ v, night }: { v: View; night: boolean }) {
           <image key={`b${k}`} href={`${ART}cloud_3d.png`} x={v.x + v.w * fx - w * 0.6} y={base - w * 0.22} width={w * 1.2} height={w * 1.2} opacity={0.9} />
         ))}
       </g>
+      {/* The cloud sea fades softly into the mist below, so it never ends in a hard line above the buttons. */}
+      <defs>
+        <linearGradient id="scene-edge" gradientUnits="userSpaceOnUse" x1={0} y1={v.y + v.h - 48} x2={0} y2={v.y + v.h}>
+          <stop offset="0" stopColor={fog} stopOpacity={0} />
+          <stop offset="1" stopColor={fog} stopOpacity={1} />
+        </linearGradient>
+      </defs>
+      <rect x={v.x - 1000} y={v.y + v.h - 48} width={v.w + 2000} height={2048} fill="url(#scene-edge)" />
     </g>
   );
 }

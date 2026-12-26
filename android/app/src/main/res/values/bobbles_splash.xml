@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch screen's sky, the same blue as the app icon. -->
+    <color name="splash_background">#9ED3F2</color>
+</resources>

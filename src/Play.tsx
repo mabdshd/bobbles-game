@@ -607,11 +607,23 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
                   <path d={b === 0 ? 'M-4.5 0.5 L-1.2 3.8 L4.8 -3.2' : 'M-3.6 0.4 L-1 3 L3.8 -2.6'} />
                 </g>
               )}
-              {nudge && !solved && (
-                <text className="push" x={pv.x} y={pv.y + 28} textAnchor="middle" style={{ fontSize: Math.max(15, 13 / px) }}>
-                  {`${push[b].left} · ${push[b].right}`}
-                </text>
-              )}
+              {nudge && !solved && (() => {
+                // Each side's push sits on its own half of the branch; the side that pushes harder is bold.
+                const lp = fr.hookAt({ beam: b, side: -1, dist: 0.5 });
+                const rp = fr.hookAt({ beam: b, side: 1, dist: 0.5 });
+                const size = { fontSize: Math.max(15, 13 / px) };
+                const { left, right } = push[b];
+                return (
+                  <>
+                    <text className={left > right ? 'push heavy' : 'push'} x={lp.x} y={lp.y + 28} textAnchor="middle" style={size}>
+                      {left}
+                    </text>
+                    <text className={right > left ? 'push heavy' : 'push'} x={rp.x} y={rp.y + 28} textAnchor="middle" style={size}>
+                      {right}
+                    </text>
+                  </>
+                );
+              })()}
             </g>
           );
         })}
