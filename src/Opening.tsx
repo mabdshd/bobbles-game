@@ -1,110 +1,215 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Wordmark } from './Wordmark';
+import { perfMark } from './perf';
 
 type Phase = 'wait' | 'fly' | 'hold' | 'out';
 
+/** Maple's flight into the title, and the title's glide into the garden (ms). */
+const FLY_MS = 900;
+const GLIDE_MS = 750;
+/** The title stands still at least HOLD_MIN and at most HOLD_CAP while the garden is prepared behind it. */
+const HOLD_MIN = 1400;
+const HOLD_CAP = 3200;
+/** Heavy work starts this long after Maple lands, when the letters have finished appearing and nothing moves. */
+const QUIET_AFTER = 450;
+
+/** The loading picture from index.html. It lives outside the app, so React never redraws it: this very Maple flies. */
+function bootEl(): HTMLElement | null {
+  return document.getElementById('boot');
+}
+
+/** The box around an element's text (a paragraph's own box is as wide as the screen). */
+function textBox(el: Element): DOMRect {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  return r.getBoundingClientRect();
+}
+
+/** The opening's Maple and the garden title's Maple swing in step, so nothing jumps when one takes over. */
+function syncSwing(from: Element, to: Element): void {
+  const find = (el: Element) => el.getAnimations().find((x) => (x as CSSAnimation).animationName === 'wm-swing');
+  const a = from.querySelector('.wm-bobble');
+  const b = to.querySelector('.wm-bobble');
+  const sa = a ? find(a) : undefined;
+  const sb = b ? find(b) : undefined;
+  // The opening's swing starts 1.25 s into its cycle (Maple upright); the garden's starts at 0.
+  if (sa && sb && sa.currentTime !== null) sb.currentTime = Number(sa.currentTime) + 1250;
+}
+
 /**
- * The opening (10C). The boot picture in index.html (Maple swinging on her thread) is redrawn here at exactly the
- * same size and place, so the hand-over is invisible. Then Maple flies into her place as the "o" of Bobbles, the
- * letters appear around her, and after a moment the title fades into the garden. A tap skips it.
+ * The opening (10G): one continuous scene with no cuts. Android's launch screen shows Maple; the loading picture is the
+ * same Maple in the same place; she flies into her place as the "o" of Bobbles while the letters appear. The title then
+ * stands still while the garden is drawn and the pictures and sounds are prepared behind it (heavy work only while
+ * nothing moves), and finally glides up into its place at the top of the garden as the sky clears. A tap skips it.
  */
-export function Opening({ still, ready, onDone }: { still: boolean; ready: boolean; onDone: () => void }) {
+export function Opening({ still, ready, onStill, onDone }: { still: boolean; ready: boolean; onStill: () => void; onDone: () => void }) {
+  const calm = still || (typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [phase, setPhase] = useState<Phase>('wait');
-  const flyer = useRef<SVGSVGElement>(null);
-  const word = useRef<HTMLDivElement>(null);
-  // Continue the boot picture's swing where it is, rather than restarting it.
-  const [swing] = useState(() => `-${Math.round(performance.now() % 2200)}ms`);
+  const [skipped, setSkipped] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const [held, setHeld] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLDivElement>(null);
+  const sky = useRef<HTMLDivElement>(null);
+  const cb = useRef({ onStill, onDone });
+  useEffect(() => {
+    cb.current = { onStill, onDone };
+  });
+
+  useEffect(() => {
+    perfMark('opening: ' + phase);
+  }, [phase]);
+
+  // Whatever happens, the opening never stands in the way for long.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      bootEl()?.remove();
+      cb.current.onStill();
+      cb.current.onDone();
+    }, 8000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  // Once Maple is the title's own Maple, the loading picture goes, before the next paint, so she is never missing.
+  useLayoutEffect(() => {
+    if (phase === 'hold' || phase === 'out') bootEl()?.remove();
+  }, [phase]);
+
+  /** Where the loading picture must go (as a transform) for Maple to sit exactly in her place in the title. */
+  const slotPose = (): string | null => {
+    const boot = bootEl();
+    const fly = boot?.querySelector('svg');
+    const slot = title.current?.querySelector('.wm-bobble');
+    if (!boot || !fly || !slot) return null;
+    const b = boot.getBoundingClientRect();
+    const s = slot.getBoundingClientRect();
+    const w = fly.clientWidth || 96;
+    const h = fly.clientHeight || 168;
+    const left = b.left + (b.width - w) / 2;
+    const top = b.top + (b.height - h) / 2;
+    const k = s.width / w;
+    return `translate(${(s.left + s.width / 2 - left - w / 2).toFixed(1)}px, ${(s.top - top).toFixed(1)}px) scale(${k.toFixed(4)})`;
+  };
 
   // Wait for the title font (a moment at most), then Maple flies into her place in the word (GPU only).
   useEffect(() => {
     let cancelled = false;
-    let anim: Animation | null = null;
-    const font = document.fonts.load('600 62px DynaPuff').catch(() => undefined);
-    const ready = Promise.race([font, new Promise((r) => window.setTimeout(r, 700))]);
-    void ready.then(() => {
+    const land = () => {
+      if (!cancelled) setPhase((p) => (p === 'out' ? p : 'hold'));
+    };
+    const font = document.fonts ? document.fonts.load('600 62px DynaPuff').catch(() => undefined) : Promise.resolve(undefined);
+    void Promise.race([font, new Promise((r) => window.setTimeout(r, 1200))]).then(() => {
       if (cancelled) return;
-      const fly = flyer.current;
-      const slot = word.current?.querySelector('.wm-bobble');
-      if (still || !fly || !slot) {
-        setPhase('hold');
+      const fly = bootEl()?.querySelector('svg');
+      const target = slotPose();
+      if (calm || !fly || !target) {
+        land();
         return;
       }
-      const r = slot.getBoundingClientRect();
-      const u = Math.min(r.width / 30, r.height / 48);
-      const cx = r.left + (r.width - 30 * u) / 2 + 15 * u;
-      const cy = r.top + (r.height - 48 * u) / 2 + 34 * u;
-      const k = (13 * u) / 40;
-      const left = (window.innerWidth - 96) / 2;
-      const top = (window.innerHeight - 168) / 2;
+      setPhase((p) => (p === 'out' ? p : 'fly'));
       const from = getComputedStyle(fly).transform;
-      setPhase('fly');
-      anim = fly.animate(
-        [{ transform: from === 'none' ? 'none' : from }, { transform: `translate(${cx - left - 48}px, ${cy - top - 120 * k}px) scale(${k})` }],
-        { duration: 900, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' },
-      );
-      anim.onfinish = () => {
-        if (!cancelled) setPhase('hold');
+      const a = fly.animate([{ transform: from === 'none' ? 'none' : from }, { transform: target }], {
+        duration: FLY_MS,
+        easing: 'cubic-bezier(0.45, 0, 0.2, 1)',
+        fill: 'forwards',
+      });
+      a.onfinish = () => {
+        // If the title moved while she flew (a late font), she glides the last few pixels before landing.
+        const again = slotPose();
+        if (cancelled || !again || again === target) {
+          land();
+          return;
+        }
+        const fix = fly.animate([{ transform: target }, { transform: again }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+        fix.onfinish = land;
       };
     });
     return () => {
       cancelled = true;
-      anim?.cancel();
     };
-  }, [still]);
+  }, []);
 
-  // Hold the title while the game gets ready behind it: at least 1.5 s, until the pictures and sounds are ready,
-  // and never longer than 2.2 s. Then fade into the garden. A tap skips at any moment.
-  const [held, setHeld] = useState(false);
+  // The title stands still: first the letters finish, then the garden is drawn and the pictures and sounds prepared.
+  // It moves on when all is ready (at least HOLD_MIN, at most HOLD_CAP).
   useEffect(() => {
     if (phase !== 'hold') return;
-    const min = window.setTimeout(() => setHeld(true), 1500);
-    const cap = window.setTimeout(() => setPhase('out'), 2200);
+    const q = window.setTimeout(() => setQuiet(true), calm ? 0 : QUIET_AFTER);
+    const min = window.setTimeout(() => setHeld(true), HOLD_MIN);
+    const cap = window.setTimeout(() => setPhase('out'), HOLD_CAP);
     return () => {
+      window.clearTimeout(q);
       window.clearTimeout(min);
       window.clearTimeout(cap);
     };
   }, [phase]);
   useEffect(() => {
+    if (quiet) cb.current.onStill();
+  }, [quiet]);
+  useEffect(() => {
     if (phase === 'hold' && held && ready) setPhase('out');
   }, [phase, held, ready]);
+
+  // The title glides into its place at the top of the garden while the sky clears. Only one title is ever visible:
+  // the garden's own title appears at the exact moment this one lands on it.
   useEffect(() => {
     if (phase !== 'out') return;
-    const t = window.setTimeout(onDone, 600);
-    return () => window.clearTimeout(t);
+    cb.current.onStill();
+    let t = 0;
+    let r2 = 0;
+    const done = () => cb.current.onDone();
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => {
+        const wm = title.current?.querySelector<HTMLElement>('.wordmark');
+        const sub = title.current?.querySelector<HTMLElement>('.op-sub');
+        const toWm = document.querySelector<HTMLElement>('.brand .wordmark');
+        const toSub = document.querySelector<HTMLElement>('.brand .brand-sub');
+        if (calm || !wm || !sub || !toWm || !toSub || !sky.current) {
+          root.current?.classList.add('fade');
+          t = window.setTimeout(done, 420);
+          return;
+        }
+        syncSwing(wm, toWm);
+        const move = (el: HTMLElement, a: DOMRect, b: DOMRect, origin: string, color: string) => {
+          el.style.transformOrigin = origin;
+          return el.animate(
+            [
+              { transform: 'none', color: getComputedStyle(el).color },
+              { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / Math.max(1, a.width)})`, color },
+            ],
+            { duration: GLIDE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+          );
+        };
+        const glide = move(wm, wm.getBoundingClientRect(), toWm.getBoundingClientRect(), '0 0', getComputedStyle(toWm).color);
+        const box = sub.getBoundingClientRect();
+        const st = textBox(sub);
+        move(sub, st, textBox(toSub), `${st.left - box.left}px ${st.top - box.top}px`, getComputedStyle(toSub).color);
+        sky.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GLIDE_MS, easing: 'ease-in-out', fill: 'forwards' });
+        glide.onfinish = done;
+        t = window.setTimeout(done, GLIDE_MS + 400);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+      window.clearTimeout(t);
+    };
   }, [phase]);
 
+  /** A tap skips straight to the glide. */
+  const skip = () => {
+    if (phase === 'out') return;
+    setSkipped(true);
+    cb.current.onStill();
+    setPhase('out');
+  };
+
   return (
-    <div className={'opening ' + phase} onClick={() => setPhase((p) => (p === 'out' ? p : 'out'))} role="presentation">
-      <div className="op-title" ref={word}>
+    <div ref={root} className={'opening ' + phase + (skipped ? ' skip' : '')} onClick={skip} role="presentation">
+      <div className="op-sky" ref={sky} />
+      <div className="op-title" ref={title}>
         <Wordmark size={62} />
         <p className="op-sub">The Hanging Garden</p>
       </div>
-      <svg ref={flyer} className="op-maple" viewBox="30 2 48 84" style={{ animationDelay: swing }} aria-hidden="true">
-        <defs>
-          <linearGradient id="op-thread" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#43294A" stopOpacity="0" />
-            <stop offset="1" stopColor="#43294A" />
-          </linearGradient>
-          <radialGradient id="op-body" cx="0.36" cy="0.3" r="0.8">
-            <stop offset="0" stopColor="#F9D3AD" />
-            <stop offset="0.45" stopColor="#F2A65A" />
-            <stop offset="0.86" stopColor="#BD8146" />
-            <stop offset="1" stopColor="#DA9551" />
-          </radialGradient>
-        </defs>
-        <rect x="53.35" y="2" width="1.3" height="40.5" fill="url(#op-thread)" />
-        <circle cx="54" cy="62" r="20" fill="url(#op-body)" />
-        <ellipse cx="46.8" cy="51.6" rx="7.2" ry="4" fill="#FFFFFF" opacity="0.35" transform="rotate(-30 46.8 51.6)" />
-        <polygon
-          transform="translate(45.6 45.6) rotate(-24)"
-          points="0,-8.4 1.5,-5 4.6,-6.3 3.5,-3.4 6.3,-2.1 2.9,-1.3 1,0 -1,0 -2.9,-1.3 -6.3,-2.1 -3.5,-3.4 -4.6,-6.3 -1.5,-5"
-          fill="#D9532B"
-        />
-        <path d="M44.6 59.8 Q47.4 56.2 50.2 59.8 M57.8 59.8 Q60.6 56.2 63.4 59.8" fill="none" stroke="#4A2A10" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M48 64.4 Q54 72 60 64.4Z" fill="#4A2A10" />
-        <ellipse cx="44" cy="66" rx="3.2" ry="1.8" fill="#E8706A" opacity="0.75" />
-        <ellipse cx="64" cy="66" rx="3.2" ry="1.8" fill="#E8706A" opacity="0.75" />
-      </svg>
     </div>
   );
 }

@@ -249,12 +249,14 @@ interface Props {
   onOpen: (n: number) => void;
   /** Home is on screen. It stays loaded in the background, so coming back to the garden is instant. */
   active?: boolean;
+  /** The first story is open: the current grove sits high, above the story card. */
+  focusTop?: boolean;
 }
 
 /** Add ?preview to the address to see every growth stage at once. */
 const PREVIEW = [4, 3, 2, 1, 0, -1];
 
-export function Home({ tod, save, onBranch, onLocked, onOpen, active = true }: Props) {
+export function Home({ tod, save, onBranch, onLocked, onOpen, active = true, focusTop = false }: Props) {
   const [top, bottom] = SKIES[tod];
   const night = tod === 'night';
   const preview = new URLSearchParams(window.location.search).has('preview');
@@ -293,7 +295,7 @@ export function Home({ tod, save, onBranch, onLocked, onOpen, active = true }: P
   useLayoutEffect(() => {
     if (!active) return;
     const el = document.getElementById('grove-current');
-    if (el) el.scrollIntoView({ block: 'center' });
+    if (el) el.scrollIntoView({ block: focusTop ? 'start' : 'center' });
     else {
       const box = document.querySelector('.garden-scroll');
       if (box) box.scrollTop = box.scrollHeight;
@@ -325,7 +327,7 @@ export function Home({ tod, save, onBranch, onLocked, onOpen, active = true }: P
   const playEndless = () => onOpen(STARLIT + save.starlit);
 
   return (
-    <div className={`garden tod-${tod}`} style={{ background: `linear-gradient(${top}, ${bottom})` }}>
+    <div className={`garden tod-${tod}${focusTop ? ' story' : ''}`} style={{ background: `linear-gradient(${top}, ${bottom})` }}>
       {night &&
         STARS.map(([x, y], k) => (
           <span key={k} className="garden-star" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k * 0.4}s` }} />

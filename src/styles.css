@@ -1704,3 +1704,19 @@ button.danger { background: #A3372E; border-color: #A3372E; color: #FFF8F0; }
 .opening:not(.wait) .wm-letter:nth-child(6) { animation-delay: 0.53s; }
 .opening:not(.wait) .wm-letter:nth-child(7) { animation-delay: 0.6s; }
 .opening:not(.wait) .op-sub { animation-delay: 0.75s; }
+
+/* ===== Batch 10G: one continuous opening, signs on special levels, small fixes ===== */
+/* The app no longer fades in on start: the opening covers it, and that fade let the paper colour flash through. */
+.app { animation: none; }
+/* The opening is a clear layer with its own sky, so the title can glide into the garden while the sky clears. */
+.opening, .opening.out { background: none; opacity: 1; transition: none; }
+.opening.out { pointer-events: none; }
+.op-sky { position: absolute; inset: 0; background: #9ED3F2; }
+.opening.fade { opacity: 0; transition: opacity 0.4s ease; }
+.opening.skip .wm-letter, .opening.skip .op-sub, .still .opening .wm-letter, .still .opening .op-sub { animation: none; opacity: 1; }
+/* Maple in the title is the same drawing as on the icon and the launch screen: a taller box, same size and place. */
+.wm-bobble { position: relative; top: 0.04em; width: 0.75em; height: 1.3125em; margin: -0.1625em 0.02em 0 0.01em; }
+/* The first story shows the player's own meadow above the card, not a locked island. */
+.garden.story .garden-col { padding-bottom: 75vh; }
+/* "+3" rises into the leaf counter from below, clear of the status bar. */
+.pill-plus { top: auto; bottom: -16px; right: -2px; }

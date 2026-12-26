@@ -1,9 +1,10 @@
 /*
- * Prepares the slow things during the opening title, so they never cost a frame during play:
- * every picture is decoded ahead of time (a few at a time), then the sound engine is built.
- * The opening's animation runs on the GPU, so this work cannot make it stutter.
+ * Prepares the slow things while the opening title stands still (10G): every picture is decoded ahead of time, a few
+ * at a time, then the sound engine is built. It starts only once nothing on screen is moving, because decoding
+ * pictures uses the same processor the phone needs for drawing: during an animation it would make it stutter.
  */
 import { warm as warmSound } from './sound';
+import { perfMark } from './perf';
 
 /** The pictures the game shows, most urgent first: the level's clouds and the celebration come first. */
 const FILES = [
@@ -27,6 +28,7 @@ export function warmUp(sound: boolean): Promise<void> {
       resolve();
       return;
     }
+    perfMark('warm-up: start');
     const jobs: Promise<unknown>[] = [];
     let i = 0;
     const batch = () => {
@@ -42,7 +44,10 @@ export function warmUp(sound: boolean): Promise<void> {
         return;
       }
       if (sound) warmSound();
-      void Promise.all(jobs).then(() => resolve());
+      void Promise.all(jobs).then(() => {
+        perfMark('warm-up: done');
+        resolve();
+      });
     };
     window.setTimeout(batch, 0);
   });

@@ -6,31 +6,38 @@
     <meta name="theme-color" content="#9ED3F2" />
     <title>Bobbles: The Hanging Garden</title>
     <style>
-      html { background: #9ED3F2; }
-      .boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #9ED3F2; }
-      .boot svg { width: 96px; height: auto; overflow: visible; transform-origin: 50% 0; animation: boot-swing 2.2s ease-in-out infinite; }
-      @keyframes boot-swing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+      html, body { background: #9ED3F2; }
+      /* The loading picture (10G): Maple exactly as on Android's launch screen (same size, same place), so the
+         hand-over is invisible. It sits outside the app, so the opening can fly this very drawing into the title. */
+      .boot { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: #9ED3F2; pointer-events: none; }
+      .boot svg { width: 96px; height: auto; overflow: visible; transform-origin: 50% 0; animation: boot-swing 2.4s linear 0.5s infinite; }
+      /* She starts upright, as on the launch screen, then swings like a pendulum. */
+      @keyframes boot-swing {
+        0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1); }
+        25% { transform: rotate(7deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+        75% { transform: rotate(-7deg); animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0); }
+        100% { transform: rotate(0deg); }
+      }
       @media (prefers-reduced-motion: reduce) { .boot svg { animation: none; } }
     </style>
   </head>
   <body>
-    <div id="root">
-      <div class="boot" role="status" aria-label="Bobbles is opening">
-        <svg viewBox="30 2 48 84" aria-hidden="true">
-          <defs>
-            <linearGradient id="boot-thread" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43294A" stop-opacity="0" /><stop offset="1" stop-color="#43294A" /></linearGradient>
-            <radialGradient id="boot-body" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#F9D3AD" /><stop offset="0.45" stop-color="#F2A65A" /><stop offset="0.86" stop-color="#BD8146" /><stop offset="1" stop-color="#DA9551" /></radialGradient>
-          </defs>
-          <rect x="53.35" y="2" width="1.3" height="40.5" fill="url(#boot-thread)" />
-          <circle cx="54" cy="62" r="20" fill="url(#boot-body)" />
-          <ellipse cx="46.8" cy="51.6" rx="7.2" ry="4" fill="#FFFFFF" opacity="0.35" transform="rotate(-30 46.8 51.6)" />
-          <polygon transform="translate(45.6 45.6) rotate(-24)" points="0,-8.4 1.5,-5 4.6,-6.3 3.5,-3.4 6.3,-2.1 2.9,-1.3 1,0 -1,0 -2.9,-1.3 -6.3,-2.1 -3.5,-3.4 -4.6,-6.3 -1.5,-5" fill="#D9532B" />
-          <path d="M44.6 59.8 Q47.4 56.2 50.2 59.8 M57.8 59.8 Q60.6 56.2 63.4 59.8" fill="none" stroke="#4A2A10" stroke-width="1.8" stroke-linecap="round" />
-          <path d="M48 64.4 Q54 72 60 64.4Z" fill="#4A2A10" />
-          <ellipse cx="44" cy="66" rx="3.2" ry="1.8" fill="#E8706A" opacity="0.75" />
-          <ellipse cx="64" cy="66" rx="3.2" ry="1.8" fill="#E8706A" opacity="0.75" />
-        </svg>
-      </div>
+    <div id="root"></div>
+    <div id="boot" class="boot" role="status" aria-label="Bobbles is opening">
+      <svg viewBox="30 2 48 84" aria-hidden="true">
+        <defs>
+          <linearGradient id="boot-thread" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43294A" stop-opacity="0" /><stop offset="1" stop-color="#43294A" /></linearGradient>
+          <radialGradient id="boot-body" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#F9D3AD" /><stop offset="0.45" stop-color="#F2A65A" /><stop offset="0.86" stop-color="#BD8146" /><stop offset="1" stop-color="#DA9551" /></radialGradient>
+        </defs>
+        <rect x="53.35" y="2" width="1.3" height="40.5" fill="url(#boot-thread)" />
+        <circle cx="54" cy="62" r="20" fill="url(#boot-body)" />
+        <ellipse cx="46.8" cy="51.6" rx="7.2" ry="4" fill="#FFFFFF" opacity="0.35" transform="rotate(-30 46.8 51.6)" />
+        <polygon transform="translate(45.6 45.6) rotate(-24)" points="0,-8.4 1.5,-5 4.6,-6.3 3.5,-3.4 6.3,-2.1 2.9,-1.3 1,0 -1,0 -2.9,-1.3 -6.3,-2.1 -3.5,-3.4 -4.6,-6.3 -1.5,-5" fill="#D9532B" />
+        <path d="M44.6 59.8 Q47.4 56.2 50.2 59.8 M57.8 59.8 Q60.6 56.2 63.4 59.8" fill="none" stroke="#4A2A10" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M48 64.4 Q54 72 60 64.4Z" fill="#4A2A10" />
+        <ellipse cx="44" cy="66" rx="3.2" ry="1.8" fill="#E8706A" opacity="0.75" />
+        <ellipse cx="64" cy="66" rx="3.2" ry="1.8" fill="#E8706A" opacity="0.75" />
+      </svg>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

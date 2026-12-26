@@ -127,10 +127,11 @@ function CloudSea({ v, night }: { v: View; night: boolean }) {
 
 /** Faraway parts of the garden, pale with distance. */
 function DistantIslands({ v, night }: { v: View; night: boolean }) {
-  const y = v.trayTop - v.h * 0.16;
+  // Low on the horizon, peeking over the cloud sea, so they never sit right behind a hanging Bobble (10G).
+  const y = v.trayTop - v.h * 0.06;
   const isl = [
     { x: v.x + v.w * 0.12, y, w: v.w * 0.2, tree: true },
-    { x: v.x + v.w * 0.88, y: y - v.h * 0.07, w: v.w * 0.15, tree: false },
+    { x: v.x + v.w * 0.88, y: y - v.h * 0.035, w: v.w * 0.15, tree: false },
   ];
   const grass = night ? '#5E7A8A' : '#B9D9B0';
   const earth = night ? '#4A5577' : '#D6C1A8';

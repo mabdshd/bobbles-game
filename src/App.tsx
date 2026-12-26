@@ -259,11 +259,17 @@ export function App() {
     if (tester) startPerf();
   }, [tester]);
 
-  // Decode the pictures and build the sound engine during the opening title, so play never waits for them.
+  // The garden is drawn, and the pictures and sounds prepared, while the opening title stands still (10G):
+  // heavy work happens only when nothing on screen is moving.
+  const [homeOn, setHomeOn] = useState(false);
   const [warmed, setWarmed] = useState(false);
   useEffect(() => {
-    void warmUp(settings.sound).then(() => setWarmed(true));
-  }, []);
+    if (!homeOn) return;
+    const t = window.setTimeout(() => {
+      void warmUp(settings.sound).then(() => setWarmed(true));
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [homeOn]);
   useEffect(() => {
     // The level screen labels its own moments (open, drag, celebrate); the app adds the others.
     if (screen !== 'play') perfWhere(screen);
@@ -358,7 +364,7 @@ export function App() {
   const intro = introFor(level);
   const showIntro = screen === 'play' && level !== 1 && !!intro && !save.seen.includes(intro.id) && result === null;
   // The level sign (10C): it drops from the branch as a level opens, then steps aside. Special levels show their name,
-  // and every level shows its grove as a row of dots (solved, this one, still to come).
+  // 10G: only special levels get a sign (with the grove's dots); the header already names every level.
   const special = level <= CAMPAIGN ? specialOf(level) : null;
   let dots: Sign['dots'];
   if (world) {
@@ -553,7 +559,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.26.0 play notes\n' +
+      'Bobbles 0.27.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -683,12 +689,14 @@ export function App() {
     <main className={(settings.reduceMotion ? 'app still' : 'app') + (screen === 'play' && playNight ? ' play-night' : '') + ' grove-' + Math.min(6, ambienceWorld)} style={screen === 'play' ? { background: playBg } : screen === 'branch' ? { background: branchBg } : undefined}>
       {/* Home stays loaded in the background, so coming back to the garden is instant. */}
       <div className={screen === 'home' ? 'world-bg' : 'world-bg away'} aria-hidden={screen !== 'home' ? true : undefined}>
-        <Home tod={tod} save={save} onBranch={openBranch} onLocked={(n) => setToast(`Reach level ${n} to wake this grove.`)} onOpen={open} active={screen === 'home'} />
+        {(homeOn || !opening) && (
+          <Home tod={tod} save={save} onBranch={openBranch} onLocked={(n) => setToast(`Reach level ${n} to wake this grove.`)} onOpen={open} active={screen === 'home'} focusTop={!save.seen.includes('story3')} />
+        )}
       </div>
       {screen === 'home' && (
         <>
           <header className={'bar on-sky tod-' + tod + (tod === 'night' ? ' night' : '')}>
-            <div className="brand">
+            <div className="brand" style={opening ? { visibility: 'hidden' } : undefined}>
               <h1>
                 <Wordmark size={38} />
               </h1>
@@ -757,7 +765,7 @@ export function App() {
             </div>
             {pill}
           </header>
-          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} finale={special?.kind === 'finale'} sign={round === 0 && !showIntro ? sign : null} />
+          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} finale={special?.kind === 'finale'} sign={round === 0 && !showIntro && special ? sign : null} />
         </>
       )}
 
@@ -918,7 +926,7 @@ export function App() {
             </div>
             <div className="about-foot">
               <p className="version" onClick={tapVersion}>
-                Version 0.26.0
+                Version 0.27.0
               </p>
               <p>Made by Abdullah Shahid</p>
               <p className="small">Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
@@ -1020,7 +1028,7 @@ export function App() {
           </div>
         </section>
       )}
-      {opening && <Opening still={settings.reduceMotion} ready={warmed} onDone={() => setOpening(false)} />}
+      {opening && <Opening still={settings.reduceMotion} ready={warmed} onStill={() => setHomeOn(true)} onDone={() => { setHomeOn(true); setOpening(false); }} />}
     </main>
   );
 }

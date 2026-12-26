@@ -23,9 +23,9 @@ export function Story({ still, onFinish }: { still: boolean; onFinish: (play: bo
         <svg className="story-mobile" viewBox="-150 -46 300 150" aria-hidden="true">
           {k === 1 && !still && (
             <g className="gust">
-              <path d="M-140 -10 q25 -8 50 0 t50 0" />
-              <path d="M-120 22 q25 -8 50 0 t50 0" />
-              <path d="M-150 54 q25 -8 50 0 t50 0" />
+              <path d="M-140 -30 q25 -8 50 0 t50 0" />
+              <path d="M-120 -16 q25 -8 50 0 t50 0" />
+              <path d="M-150 -2 q25 -8 50 0 t50 0" />
             </g>
           )}
           <line x1={-138} y1={-36} x2={138} y2={-40} className="wood-shadow" />
