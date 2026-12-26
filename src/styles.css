@@ -1494,3 +1494,33 @@ button:disabled { color: rgba(67, 41, 74, 0.4); border-color: rgba(67, 41, 74, 0
 @keyframes fade-in { to { opacity: 1; } }
 .still.app, .still .swinging { animation: none; }
 @media (prefers-reduced-motion: reduce) { .app, .swinging { animation: none; } }
+
+/* ===== Batch 9E.1: smooth dragging, our own sun, a celebrating results card ===== */
+/* While a finger drags a Bobble, decorative motion pauses so every frame goes to the Bobble */
+.play.dragging .drift, .play.dragging .fall, .play.dragging .twinkle, .play.dragging .sun-glow,
+.play.dragging .breathe, .play.dragging .eyes,
+.play.dragging .q-flutter, .play.dragging .q-bob, .play.dragging .q-sing, .play.dragging .q-tip, .play.dragging .q-sway,
+.play.dragging .q-bristle, .play.dragging .q-wobble, .play.dragging .q-twitch, .play.dragging .q-moss { animation-play-state: paused; }
+/* The sun's glow breathes slowly */
+.sun-glow { transform-box: fill-box; transform-origin: center; animation: sun-breathe 6s ease-in-out infinite; }
+@keyframes sun-breathe { 0%, 100% { transform: scale(0.94); opacity: 0.85; } 50% { transform: scale(1.06); opacity: 1; } }
+/* Solved: every Bobble gives a happy little wobble from its thread */
+.cheer-wobble { transform-box: fill-box; transform-origin: 50% 0%; animation: bob-cheer 0.55s ease-in-out 2 both; }
+@keyframes bob-cheer { 0%, 100% { transform: none; } 30% { transform: scale(1.1, 0.9); } 60% { transform: scale(0.95, 1.06); } }
+/* Results: the reward is the hero and pops in one by one; a shorter card keeps the solved mobile in view */
+.leaf-slot { display: inline-flex; }
+.sheet.result .leaves { gap: 6px; margin-bottom: 2px; }
+.leaves.pop .leaf-slot { animation: leaf-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes leaf-pop { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet.result { max-height: 54dvh; padding: 26px 16px 14px; }
+.sheet.result .tip { margin: 0 0 6px; }
+.sheet.result h2 { margin: 2px 0; }
+.sheet.result .moves { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The leaf counter shows what you just grew */
+.pill { position: relative; }
+.pill.bump { animation: pill-bump 0.5s ease-out 0.7s both; }
+@keyframes pill-bump { 50% { transform: scale(1.15); } }
+.pill-plus { position: absolute; top: -12px; right: -4px; padding: 1px 7px; border-radius: 999px; background: #3F7350; color: #FFFFFF; font-size: 12px; font-weight: 800; pointer-events: none; animation: plus-float 1.6s ease-out 0.6s both; }
+@keyframes plus-float { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+.still .sun-glow, .still .cheer-wobble, .still .leaves.pop .leaf-slot, .still .pill.bump, .still .pill-plus { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sun-glow, .cheer-wobble, .leaves.pop .leaf-slot, .pill.bump, .pill-plus { animation: none; } }

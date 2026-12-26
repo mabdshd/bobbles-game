@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import {
   emptyArrangement, forces, freeHooks, hint, hookKey, isSolved, lift, place, sameHook, validArrangement,
   type Arrangement, type Hook, type Puzzle,
@@ -10,6 +10,10 @@ import * as sound from './sound';
 import { tap } from './native';
 import { mayOffer, offerWait, type OfferResult } from './guide';
 import { Scene, branchYAt } from './scenes';
+import { perfWhere } from './perf';
+
+/** Bobbles redraw only when something about them changes, not on every finger movement. */
+const Bobble = memo(Character);
 
 export interface Solve {
   moves: number;
@@ -130,6 +134,9 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const started = useRef(performance.now());
   const timer = useRef<number | undefined>(undefined);
   const press = useRef<{ item: number | null; start: Pt; moved: boolean } | null>(null);
+  /** The newest finger position while dragging, drawn on the next screen frame. */
+  const latest = useRef<{ item: number; at: Pt } | null>(null);
+  const frameAsked = useRef(0);
   const svgRef = useRef<SVGSVGElement>(null);
   const still = prefersStill(settings.reduceMotion);
 
@@ -137,7 +144,13 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     if (settings.vibration) tap(strong);
   };
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      cancelAnimationFrame(frameAsked.current);
+    },
+    [],
+  );
 
   // Remember if Guide was on at any moment of this try (runs before the solve check below).
   useEffect(() => {
@@ -196,6 +209,8 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   }, [goal, settled, still]);
 
   const free = useMemo(() => freeHooks(puzzle), [puzzle]);
+  // The scene (sky, clouds, sun, branch) changes only with the view, never while a Bobble is dragged.
+  const scene = useMemo(() => <Scene v={view} world={world} />, [view, world]);
   const f = useMemo(() => forces(puzzle, arr), [puzzle, arr]);
   const solved = useMemo(() => isSolved(puzzle, arr), [puzzle, arr]);
   const targets = useMemo(
@@ -296,7 +311,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const fr = frame(puzzle, angles);
   const trayItems = arr.flatMap((h, i) => (h ? [] : [i]));
   const occupied = new Set(arr.flatMap((h) => (h ? [hookKey(h)] : [])));
-  const push = pushes(puzzle, arr);
+  const push = useMemo(() => pushes(puzzle, arr), [puzzle, arr]);
 
   /** Size on screen. Unopened parcels all look the same, so size never gives the answer away. */
   const rOf = (i: number): number => {
@@ -445,16 +460,29 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     if (!pr || pr.item === null) return;
     const pt = toSvg(e);
     if (!pr.moved && Math.hypot(pt.x - pr.start.x, pt.y - pr.start.y) < 8) return;
-    if (!pr.moved) sound.pickUp(noteOf(pr.item));
+    if (!pr.moved) {
+      sound.pickUp(noteOf(pr.item));
+      setSelected(null);
+      perfWhere('drag');
+    }
     pr.moved = true;
-    setSelected(null);
-    setDrag({ item: pr.item, at: pt });
+    // A finger reports its position up to 120 times a second: redraw at most once per screen frame.
+    latest.current = { item: pr.item, at: pt };
+    if (!frameAsked.current) {
+      frameAsked.current = requestAnimationFrame(() => {
+        frameAsked.current = 0;
+        if (press.current && latest.current) setDrag(latest.current);
+      });
+    }
   };
 
   const onUp = (e: RPointerEvent<SVGSVGElement>) => {
     const pr = press.current;
     press.current = null;
+    cancelAnimationFrame(frameAsked.current);
+    frameAsked.current = 0;
     if (!pr) return;
+    if (pr.moved) perfWhere('play');
     const pt = toSvg(e);
     if (pr.item !== null && pr.moved) {
       setDrag(null);
@@ -566,7 +594,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const order = puzzle.pieces.map((_, i) => i).sort((a, b) => (a === drag?.item ? 1 : 0) - (b === drag?.item ? 1 : 0));
 
   return (
-    <div className="play">
+    <div className={drag ? 'play dragging' : 'play'}>
       <svg
         ref={svgRef}
         className="stage"
@@ -577,12 +605,15 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
         onPointerUp={onUp}
         onPointerCancel={() => {
           press.current = null;
+          cancelAnimationFrame(frameAsked.current);
+          frameAsked.current = 0;
+          perfWhere('play');
           setDrag(null);
         }}
         role="img"
         aria-label={`Level ${level}. ${status}`}
       >
-        <Scene v={view} world={world} />
+        {scene}
         {!settled && <rect className="tray" x={view.x} y={view.trayTop} width={view.w} height={TRAY_H} rx={20} />}
         {puzzle.beams.map((beam, b) => {
           const pv = fr.pivots[b];
@@ -612,13 +643,15 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
                 const lp = fr.hookAt({ beam: b, side: -1, dist: 0.5 });
                 const rp = fr.hookAt({ beam: b, side: 1, dist: 0.5 });
                 const size = { fontSize: Math.max(15, 13 / px) };
+                // Above the branch, where no Bobble hangs, so the numbers never sit on a Bobble.
+                const lift = Math.max(12, 10 / px);
                 const { left, right } = push[b];
                 return (
                   <>
-                    <text className={left > right ? 'push heavy' : 'push'} x={lp.x} y={lp.y + 28} textAnchor="middle" style={size}>
+                    <text className={left > right ? 'push heavy' : 'push'} x={lp.x} y={lp.y - lift} textAnchor="middle" style={size}>
                       {left}
                     </text>
-                    <text className={right > left ? 'push heavy' : 'push'} x={rp.x} y={rp.y + 28} textAnchor="middle" style={size}>
+                    <text className={right > left ? 'push heavy' : 'push'} x={rp.x} y={rp.y - lift} textAnchor="middle" style={size}>
                       {right}
                     </text>
                   </>
@@ -698,18 +731,20 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
                 className={ticks[i] ? landOf(i) : undefined}
                 style={ticks[i] ? { animationDuration: 0.34 + noteOf(i) * 0.04 + 's' } : undefined}
               >
-                <Character
-                  x={at.x}
-                  y={at.y}
-                  r={r}
-                  weight={piece.weight}
-                  kind={piece.kind}
-                  mood={moodOf(i)}
-                  revealed={solved}
-                  ring={!solved && (hinted === i || tutor === i || pointed === i) ? 'hint' : swapWith === i ? 'swap' : selected === i ? 'selected' : null}
-                  twin={pairOf(i)}
-                  badgeMin={badgeMin}
-                />
+                <g className={solved && !still ? 'cheer-wobble' : undefined} style={solved && !still ? { animationDelay: 0.12 + i * 0.07 + 's' } : undefined}>
+                  <Bobble
+                    x={at.x}
+                    y={at.y}
+                    r={r}
+                    weight={piece.weight}
+                    kind={piece.kind}
+                    mood={moodOf(i)}
+                    revealed={solved}
+                    ring={!solved && (hinted === i || tutor === i || pointed === i) ? 'hint' : swapWith === i ? 'swap' : selected === i ? 'selected' : null}
+                    twin={pairOf(i)}
+                    badgeMin={badgeMin}
+                  />
+                </g>
               </g>
             </g>
           );

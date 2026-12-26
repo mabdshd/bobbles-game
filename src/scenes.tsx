@@ -149,6 +149,30 @@ function DistantIslands({ v, night }: { v: View; night: boolean }) {
   );
 }
 
+/** Our own sun (9E): a warm disc that lights the sky around it, with a slow breathing glow. The low one is the setting sun. */
+function Sun({ x, y, r, low = false }: { x: number; y: number; r: number; low?: boolean }) {
+  const id = low ? 'sun-low' : 'sun-high';
+  return (
+    <g aria-hidden="true">
+      <defs>
+        <radialGradient id={id + '-halo'}>
+          <stop offset="0" stopColor={low ? '#FFE2B8' : '#FFF4D2'} stopOpacity={0.95} />
+          <stop offset="0.45" stopColor={low ? '#FFD39C' : '#FFEBB0'} stopOpacity={0.45} />
+          <stop offset="1" stopColor={low ? '#FFC98A' : '#FFE7A0'} stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id={id + '-disc'} cx="0.38" cy="0.34" r="0.75">
+          <stop offset="0" stopColor={low ? '#FFE3A3' : '#FFF1B8'} />
+          <stop offset="0.55" stopColor={low ? '#FFB861' : '#FFCD52'} />
+          <stop offset="1" stopColor={low ? '#F3894B' : '#F7AE3A'} />
+        </radialGradient>
+      </defs>
+      <circle className="sun-glow" cx={x} cy={y} r={r * 2.6} fill={`url(#${id}-halo)`} />
+      <circle cx={x} cy={y} r={r} fill={`url(#${id}-disc)`} />
+      <circle cx={x - r * 0.32} cy={y - r * 0.34} r={r * 0.22} fill="#FFFFFF" opacity={0.35} />
+    </g>
+  );
+}
+
 /** The world behind a level: sky, sun or moon, the cloud sea and the branch the mobile hangs from. */
 export function Scene({ v, world }: { v: View; world: number }) {
   const w = Math.max(0, Math.min(world, PALETTES.length - 1));
@@ -187,10 +211,10 @@ export function Scene({ v, world }: { v: View; world: number }) {
           <circle cx={moon.x + s * 0.16} cy={moon.y - s * 0.1} r={s * 0.34} fill={pal.sky} />
         </g>
       )}
-      {pal.sun === 'high' && <image href={`${ART}sun_3d.png`} x={v.x + v.w * 0.84 - s / 2} y={v.y + 6} width={s} height={s} />}
+      {pal.sun === 'high' && <Sun x={v.x + v.w * 0.86} y={v.y + s * 0.62} r={s * 0.4} />}
       {pal.sun === 'low' && (
         // The setting sun sinks into the cloud sea on the right, clear of the far islands (they are see-through).
-        <image href={`${ART}sun_3d.png`} x={v.x + v.w * 0.66 - s * 0.8} y={v.trayTop - v.w * 0.14 - s * 0.8} width={s * 1.6} height={s * 1.6} opacity={0.95} />
+        <Sun x={v.x + v.w * 0.66} y={v.trayTop - v.w * 0.14} r={s * 0.62} low />
       )}
       <DistantIslands v={v} night={pal.night} />
       <CloudSea v={v} night={pal.night} />

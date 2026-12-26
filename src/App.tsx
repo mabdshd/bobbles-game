@@ -17,6 +17,7 @@ import {
 } from './progress';
 import { setAmbience, setMuted } from './sound';
 import { TESTING, barsFor, mirror, shareText } from './native';
+import { perfText, perfWhere, startPerf } from './perf';
 
 const WORLD_NAMES = [...WORLD_TITLES, 'Starlit Sky'];
 
@@ -35,6 +36,8 @@ interface Result {
   /** The first solve without help: there is no best yet to compare with. */
   first: boolean;
   grewTo: number | null;
+  /** New leaves this solve added to the garden (shown as "+n" on the leaf counter). */
+  gain: number;
   /** False during the celebration; the card appears once it is over. */
   shown: boolean;
 }
@@ -55,19 +58,24 @@ function Leaf({ state, size = 36 }: { state: 'green' | 'gold' | 'empty'; size?: 
   );
 }
 
-function Leaves({ count, size = 36 }: { count: number; size?: number }) {
+/** Two leaves and a blossom. On the results card they pop in one by one (pop). */
+function Leaves({ count, size = 36, pop = false }: { count: number; size?: number; pop?: boolean }) {
   return (
-    <span className="leaves" role="img" aria-label={`${Math.min(count, 2)} of 2 leaves${count >= 3 ? ' and a blossom' : ''}`}>
+    <span className={pop ? 'leaves pop' : 'leaves'} role="img" aria-label={`${Math.min(count, 2)} of 2 leaves${count >= 3 ? ' and a blossom' : ''}`}>
       {[1, 2].map((k) => (
-        <Leaf key={k} size={size} state={k > count ? 'empty' : 'green'} />
+        <span key={k} className="leaf-slot" style={pop ? { animationDelay: 0.15 + k * 0.18 + 's' } : undefined}>
+          <Leaf size={size} state={k > count ? 'empty' : 'green'} />
+        </span>
       ))}
-      <img
-        src="/art/fluent/cherry_blossom_3d.png"
-        alt=""
-        width={size}
-        height={size}
-        style={count >= 3 ? undefined : { filter: 'grayscale(1)', opacity: 0.35 }}
-      />
+      <span className="leaf-slot" style={pop ? { animationDelay: '0.69s' } : undefined}>
+        <img
+          src="/art/fluent/cherry_blossom_3d.png"
+          alt=""
+          width={size}
+          height={size}
+          style={count >= 3 ? undefined : { filter: 'grayscale(1)', opacity: 0.35 }}
+        />
+      </span>
     </span>
   );
 }
@@ -131,6 +139,7 @@ export function App() {
   /** A new Starlit Sky level is being made. */
   const [building, setBuilding] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [perfCopied, setPerfCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [tester, setTester] = useState<boolean>(() => {
     if (!TESTING) return false;
@@ -154,6 +163,14 @@ export function App() {
     const t = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(t);
   }, [toast]);
+
+  // Tester tool: the stutter meter runs only while tester tools are on, and notes what the player was doing.
+  useEffect(() => {
+    if (tester) startPerf();
+  }, [tester]);
+  useEffect(() => {
+    perfWhere(screen === 'play' && result?.shown ? 'result' : screen);
+  }, [screen, result?.shown]);
 
   const ambienceWorld = screen === 'play' ? levelInfo(level).world : screen === 'branch' ? branch : levelInfo(save.reached).world;
   useEffect(() => {
@@ -366,6 +383,7 @@ export function App() {
       hadBlossom: (prev?.leaves ?? 0) >= 3,
       first: prevBest === null,
       grewTo,
+      gain: Math.max(0, earned - (prev?.leaves ?? 0)),
       shown: false,
     });
   };
@@ -390,13 +408,21 @@ export function App() {
     else fallback();
   };
 
+  const copyPerf = () => {
+    const text = perfText();
+    const fallback = () => window.prompt('Copy the stutter log:', text);
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => setPerfCopied(true), fallback);
+    else fallback();
+  };
+
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.18.0 play notes\n' +
+      'Bobbles 0.20.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
-      logText();
+      logText() +
+      (tester ? '\n\n' + perfText() : '');
     if (!(await shareText('Bobbles play notes', text))) copyLog();
   };
 
@@ -462,10 +488,17 @@ export function App() {
   }, [screen, playNight, tod]);
   const pct = upcoming ? Math.round(((leaves - title.at) / (upcoming.at - title.at)) * 100) : 100;
 
+  // Just solved: the leaf counter bumps and shows what this solve grew.
+  const gained = screen === 'play' && result?.shown && result.gain > 0 ? result.gain : 0;
   const pill = (
-    <button className="pill" onClick={() => openOverlay('garden')} aria-label={`${title.name}, ${leaves} leaves. Open your garden`}>
+    <button className={gained ? 'pill bump' : 'pill'} onClick={() => openOverlay('garden')} aria-label={`${title.name}, ${leaves} leaves. Open your garden`}>
       <Leaf state="green" size={20} />
       {leaves}
+      {gained > 0 && (
+        <span className="pill-plus" aria-hidden="true">
+          +{gained}
+        </span>
+      )}
     </button>
   );
 
@@ -502,6 +535,11 @@ export function App() {
       : '';
   // The lesson of the first two levels, said after the player has discovered it.
   const lesson = result ? (level === 1 ? 'Same weight, same distance: perfectly still.' : level === 2 ? 'The little one balanced the big one by sitting further out.' : '') : '';
+  const movesText = result
+    ? result.moves + ' moves' + (result.first ? '.' : result.newBest ? ', a new best.' : result.best === result.moves ? ', matching your best.' : `. Your best is ${result.best}.`)
+    : '';
+  // A missed blossom turns "Play again" into a reason to replay.
+  const tryBlossom = !!blossomTip;
 
   return (
     <main className={(settings.reduceMotion ? 'app still' : 'app') + (screen === 'play' && playNight ? ' play-night' : '') + ' grove-' + Math.min(6, ambienceWorld)} style={screen === 'play' ? { background: playBg } : screen === 'branch' ? { background: branchBg } : undefined}>
@@ -606,19 +644,16 @@ export function App() {
 
       {screen === 'play' && result && result.shown && (
         <section className="sheet result" aria-live="polite">
-          <Leaves count={result.leaves} size={34} />
+          <Leaves count={result.leaves} size={44} pop={!settings.reduceMotion} />
+          {blossomTip && <p className="small tip">{blossomTip}</p>}
           {special && <p className="eyebrow">{special.name}</p>}
           <h2>{headline}</h2>
-          <p>{message}</p>
+          <p>
+            {message}
+            {!result.helped && <span className="moves"> {movesText}</span>}
+          </p>
           {lesson && <p className="lesson">{lesson}</p>}
           {cheer && <p className="title-up">New title: {cheer}</p>}
-          {!result.helped && (
-            <p className="small">
-              {result.moves} moves
-              {result.first ? '.' : result.newBest ? ', a new best.' : result.best === result.moves ? ', matching your best.' : `. Your best is ${result.best}.`}
-            </p>
-          )}
-          {blossomTip && <p className="small tip">{blossomTip}</p>}
           {result.grewTo !== null && (
             <div className={result.grewTo === 4 ? 'grew bloom' : 'grew'}>
               <div className="grew-grove">
@@ -635,7 +670,7 @@ export function App() {
                 setRound((n) => n + 1);
               }}
             >
-              Play again
+              {tryBlossom ? 'Try for the blossom' : 'Play again'}
             </button>
             <button className="primary" onClick={() => open(nextOf(level))}>
               Next level
@@ -748,6 +783,9 @@ export function App() {
                   <button className="row" onClick={copyLog}>
                     {copied ? 'Copied' : 'Copy tester log'}
                   </button>
+                  <button className="row" onClick={copyPerf}>
+                    {perfCopied ? 'Copied' : 'Copy stutter log'}
+                  </button>
                   <button className="row" onClick={jump}>
                     Jump to level
                   </button>
@@ -760,7 +798,7 @@ export function App() {
             <h2 className="group-title">About</h2>
             <div className="group about">
               <p className="version" onClick={tapVersion}>
-                Version 0.18.0
+                Version 0.20.0
               </p>
               <p>Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
               <p>
