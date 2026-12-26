@@ -17,7 +17,7 @@ const TOP_STRING = 30;
 const SHORT = 18;
 const LONG = 66;
 const SUB_DROP = 150;
-const BADGE = 14;
+const BADGE = 18;
 export const TRAY_H = 100;
 
 function unit(beam: number): number {
@@ -104,7 +104,8 @@ export function fitView(v: View, box: { w: number; h: number } | null, solved = 
   if (!solved) {
     const H = Math.max(v.h, v.w * aspect);
     const e = H - v.h;
-    return { x: v.x, y: v.y - e * 0.4, w: v.w, h: H, trayTop: v.trayTop + e * 0.6 };
+    // Spare height goes mostly above the branch, so the mobile hangs closer to the tray: shorter drags (Fitts' law).
+    return { x: v.x, y: v.y - e * 0.65, w: v.w, h: H, trayTop: v.trayTop + e * 0.35 };
   }
   const mobile = v.trayTop - 24 - v.y;
   const H = Math.max(mobile / 0.45, v.w * aspect);

@@ -59,6 +59,8 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
           : look.quirk;
   const quirkDelay = { animationDelay: `${-motion * 0.9}s` };
   const br = Math.max(11, r * 0.42, badgeMin);
+  // The number hangs at the bottom like a little tag, so it never covers the smile, even on small Bobbles.
+  const by = r + br * 0.35;
   const label = parcel ? '?' : kind === 'balloon' ? `↑${weight}` : String(weight);
   return (
     <g transform={`translate(${x} ${y})`} aria-hidden="true">
@@ -122,7 +124,7 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
         <g className={badge ? 'badge' : 'badge hidden'}>
           <rect
             x={-br * (label.length > 1 ? 1.35 : 1)}
-            y={r * 0.92 - br}
+            y={by - br}
             width={2 * br * (label.length > 1 ? 1.35 : 1)}
             height={2 * br}
             rx={br}

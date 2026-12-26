@@ -8,9 +8,10 @@ import { BranchView, worldStart } from './BranchView';
 import { IntroArt, introFor, introsUpTo } from './intros';
 import { Character } from './Character';
 import { Wordmark } from './Wordmark';
+import { Opening } from './Opening';
 import { LOOKS } from './characters';
 import { radius } from './layout';
-import { Play, type Solve } from './Play';
+import { Play, type Sign, type Solve } from './Play';
 import {
   addLog, finishedAll, goldenMoves, leavesFor, loadDeclines, loadSave, loadSettings, loadUnfinished, logText, nextTitle, resetAll, storeDeclines, storeSave,
   FINAL_TITLE, storeSettings, storeUnfinished, titleFor, totalLeaves, type LevelRecord, type Save, type Settings, type Unfinished,
@@ -139,6 +140,8 @@ export function App() {
   const [garden, setGarden] = useState(false);
   /** A new Starlit Sky level is being made. */
   const [building, setBuilding] = useState(false);
+  /** The opening title is showing (once, when the app starts fresh). */
+  const [opening, setOpening] = useState(true);
   const [copied, setCopied] = useState(false);
   const [perfCopied, setPerfCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -284,22 +287,25 @@ export function App() {
           : `Play level ${playNext}`;
   const intro = introFor(level);
   const showIntro = screen === 'play' && level !== 1 && !!intro && !save.seen.includes(intro.id) && result === null;
-  // Named levels: the name appears once, the first time the level is opened (a tap skips it).
+  // The level sign (10C): it drops from the branch as a level opens, then steps aside. Special levels show their name,
+  // and every level shows its grove as a row of dots (solved, this one, still to come).
   const special = level <= CAMPAIGN ? specialOf(level) : null;
-  const nameKey = 'name:' + level;
-  const showName = screen === 'play' && !!special && !showIntro && result === null && !save.seen.includes(nameKey);
-  const markSeen = (id: string) =>
-    setSave((s) => {
-      if (s.seen.includes(id)) return s;
-      const next = { ...s, seen: [...s.seen, id] };
-      storeSave(next);
-      return next;
-    });
-  useEffect(() => {
-    if (!showName) return;
-    const t = window.setTimeout(() => markSeen(nameKey), settings.reduceMotion ? 1400 : 1900);
-    return () => window.clearTimeout(t);
-  }, [showName, nameKey]);
+  let dots: Sign['dots'];
+  if (world) {
+    const st = worldStart(info.world);
+    dots = Array.from({ length: world.length }, (_, k) => (st + k === level ? 'now' : save.levels[st + k] ? 'done' : 'todo'));
+  }
+  const sign: Sign = !world
+    ? { title: 'Starlit ' + (level - STARLIT), sub: 'Starlit Sky' }
+    : special
+      ? {
+          kicker: special.kind === 'finale' ? 'The grove’s finale' : special.kind === 'twist' ? 'A special level' : 'Level ' + level,
+          title: special.name,
+          sub: special.kind === 'first' ? WORLD_NAMES[info.world] + ' · 1 of ' + world.length : 'Level ' + level + ' · ' + WORLD_NAMES[info.world],
+          gold: special.kind !== 'first',
+          dots,
+        }
+      : { title: 'Level ' + level, sub: WORLD_NAMES[info.world] + ' · ' + (info.index + 1) + ' of ' + world.length, dots };
 
   const update = (next: Save) => {
     storeSave(next);
@@ -464,7 +470,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.22.0 play notes\n' +
+      'Bobbles 0.23.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -667,7 +673,7 @@ export function App() {
             </div>
             {pill}
           </header>
-          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} finale={special?.kind === 'finale'} />
+          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} finale={special?.kind === 'finale'} sign={round === 0 && !showIntro ? sign : null} />
         </>
       )}
 
@@ -684,12 +690,6 @@ export function App() {
         </p>
       )}
 
-      {showName && special && (
-        <button className="name-card" onClick={() => markSeen(nameKey)} aria-label={special.name + '. Tap to start.'}>
-          <span className="name-kicker">{special.kind === 'finale' ? 'The grove’s finale' : special.kind === 'twist' ? 'A special level' : 'Level 1'}</span>
-          <span className="name-title">{special.name}</span>
-        </button>
-      )}
 
       {screen === 'play' && result && result.shown && (
         <section className="sheet result" aria-live="polite">
@@ -857,7 +857,7 @@ export function App() {
             <h2 className="group-title">About</h2>
             <div className="group about">
               <p className="version" onClick={tapVersion}>
-                Version 0.22.0
+                Version 0.23.0
               </p>
               <p>Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
               <p>
@@ -898,7 +898,7 @@ export function App() {
             <div className="meet">
               {LOOKS.map((look, k) => (
                 <div key={look.name} className="meet-card">
-                  <svg viewBox="-30 -42 60 72" width="60" height="72" aria-hidden="true">
+                  <svg viewBox="-30 -42 60 84" width="60" height="84" aria-hidden="true">
                     <Character x={0} y={0} r={15 + k} weight={k + 1} kind="plain" mood="calm" />
                   </svg>
                   <b>{look.name}</b>
@@ -910,6 +910,7 @@ export function App() {
           </div>
         </section>
       )}
+      {opening && <Opening still={settings.reduceMotion} onDone={() => setOpening(false)} />}
     </main>
   );
 }

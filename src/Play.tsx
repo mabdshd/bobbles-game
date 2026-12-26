@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
 import {
   emptyArrangement, forces, freeHooks, hint, hookKey, isSolved, lift, place, sameHook, validArrangement,
   type Arrangement, type Hook, type Puzzle,
@@ -34,6 +34,17 @@ interface Snap {
   hints?: number;
 }
 
+/** The level sign that drops in as a level opens (10C). */
+export interface Sign {
+  kicker?: string;
+  title: string;
+  sub: string;
+  /** A special level or finale: a gold edge. */
+  gold?: boolean;
+  /** The grove's levels: solved, this one, still to come. */
+  dots?: ('done' | 'now' | 'todo')[];
+}
+
 interface Props {
   puzzle: Puzzle;
   level: number;
@@ -54,6 +65,8 @@ interface Props {
   onGuideOffer: (accepted: boolean) => void;
   /** This level is a world's finale: a bigger celebration. */
   finale?: boolean;
+  /** The level sign, or null when it should not show (Play again, or while a grove's intro is open). */
+  sign?: Sign | null;
 }
 
 const MAX_ANGLE = 0.28;
@@ -105,7 +118,7 @@ function tiltOf(t: number): number {
   return Math.sign(t) * Math.max(MIN_ANGLE, MAX_ANGLE * Math.tanh(Math.abs(t) / SOFT));
 }
 
-export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress, declines, onGuideOffer, finale = false }: Props) {
+export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress, declines, onGuideOffer, finale = false, sign = null }: Props) {
   // Continue where the player left off, but only if the saved arrangement really fits this level.
   const resumed = resume && validArrangement(puzzle, resume.arr) && !isSolved(puzzle, resume.arr) ? resume : null;
   const [arr, setArr] = useState<Arrangement>(() => (resumed ? resumed.arr : emptyArrangement(puzzle)));
@@ -141,6 +154,23 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const frameAsked = useRef(0);
   const svgRef = useRef<SVGSVGElement>(null);
   const still = prefersStill(settings.reduceMotion);
+  // The level sign drops in as the level opens and steps aside after a moment, or as soon as play begins.
+  const [signShown, setSignShown] = useState<'in' | 'leaving' | 'gone'>(resumed && resumed.moves > 0 ? 'gone' : 'in');
+  const startMoves = useRef(moves);
+  const hasSign = !!sign;
+  useEffect(() => {
+    if (!hasSign) return;
+    const t = window.setTimeout(() => setSignShown((s) => (s === 'in' ? 'leaving' : s)), sign?.gold ? 3400 : 2600);
+    return () => window.clearTimeout(t);
+  }, [hasSign]);
+  useEffect(() => {
+    if (moves > startMoves.current || drag) setSignShown((s) => (s === 'in' ? 'leaving' : s));
+  }, [moves, drag]);
+  useEffect(() => {
+    if (signShown !== 'leaving') return;
+    const t = window.setTimeout(() => setSignShown('gone'), 420);
+    return () => window.clearTimeout(t);
+  }, [signShown]);
 
   const buzz = (strong: boolean) => {
     if (settings.vibration) tap(strong);
@@ -592,6 +622,36 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   }
   const burst = solved && !still ? burstAt.current : null;
 
+  // The sign hangs from the top branch, beside the mobile's own string (left of it when there is room).
+  let signNode: ReactElement | null = null;
+  if (sign && signShown !== 'gone' && box) {
+    const sc = screenOf(view, box);
+    const branchY = (view.y + 33) * sc.s + sc.oy;
+    const half = 88;
+    let cx = Math.min(box.w * 0.27, sc.ox - half - 8);
+    if (cx < half + 6) cx = Math.min(box.w - half - 6, sc.ox + half + 8);
+    signNode = (
+      <div
+        className={'level-sign' + (sign.gold ? ' gold' : '') + (signShown === 'leaving' ? ' leaving' : '')}
+        style={{ left: cx, top: branchY + 20 }}
+        role="status"
+      >
+        <span className="ls-thread l" aria-hidden="true" />
+        <span className="ls-thread r" aria-hidden="true" />
+        {sign.kicker && <span className="ls-kicker">{sign.kicker}</span>}
+        <b className="ls-title">{sign.title}</b>
+        <span className="ls-sub">{sign.sub}</span>
+        {sign.dots && (
+          <span className="ls-dots" aria-hidden="true">
+            {sign.dots.map((d, k) => (
+              <i key={k} className={d} />
+            ))}
+          </span>
+        )}
+      </div>
+    );
+  }
+
   let status = '';
   if (solved) status = finale ? 'Balanced. The whole grove is singing.' : 'Balanced. Listen to it chime.';
   else if (sure) status = 'Tap again to start this level fresh.';
@@ -812,6 +872,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
           })}
         </div>
       )}
+      {signNode}
       </div>
       {!settled && (
         <p className="status" aria-live="polite">
