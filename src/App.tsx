@@ -259,9 +259,10 @@ export function App() {
     if (tester) startPerf();
   }, [tester]);
 
-  // Decode the pictures and build the sound engine while the player looks at the garden, not during play.
+  // Decode the pictures and build the sound engine during the opening title, so play never waits for them.
+  const [warmed, setWarmed] = useState(false);
   useEffect(() => {
-    warmUp(settings.sound);
+    void warmUp(settings.sound).then(() => setWarmed(true));
   }, []);
   useEffect(() => {
     // The level screen labels its own moments (open, drag, celebrate); the app adds the others.
@@ -552,7 +553,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.25.0 play notes\n' +
+      'Bobbles 0.26.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -917,7 +918,7 @@ export function App() {
             </div>
             <div className="about-foot">
               <p className="version" onClick={tapVersion}>
-                Version 0.25.0
+                Version 0.26.0
               </p>
               <p>Made by Abdullah Shahid</p>
               <p className="small">Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
@@ -1019,7 +1020,7 @@ export function App() {
           </div>
         </section>
       )}
-      {opening && <Opening still={settings.reduceMotion} onDone={() => setOpening(false)} />}
+      {opening && <Opening still={settings.reduceMotion} ready={warmed} onDone={() => setOpening(false)} />}
     </main>
   );
 }

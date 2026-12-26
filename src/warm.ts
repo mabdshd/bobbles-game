@@ -1,6 +1,7 @@
 /*
- * Prepares the slow things while nobody is touching the screen, so they never cost a frame during play:
- * every picture is decoded ahead of time (a few at a time), and the sound engine is built.
+ * Prepares the slow things during the opening title, so they never cost a frame during play:
+ * every picture is decoded ahead of time (a few at a time), then the sound engine is built.
+ * The opening's animation runs on the GPU, so this work cannot make it stutter.
  */
 import { warm as warmSound } from './sound';
 
@@ -16,27 +17,34 @@ const FILES = [
 
 /** Kept so the browser keeps the decoded pictures ready. */
 const kept: HTMLImageElement[] = [];
-let started = false;
+let started: Promise<void> | null = null;
 
-function later(fn: () => void, wait: number): void {
-  window.setTimeout(() => {
-    if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 1500 });
-    else fn();
-  }, wait);
-}
-
-export function warmUp(sound: boolean): void {
-  if (started || typeof window === 'undefined') return;
-  started = true;
-  for (let i = 0; i < FILES.length; i += 4) {
-    later(() => {
+/** Starts the warm-up (once) and resolves when every picture is decoded and the sound engine is built. */
+export function warmUp(sound: boolean): Promise<void> {
+  if (started) return started;
+  started = new Promise<void>((resolve) => {
+    if (typeof window === 'undefined') {
+      resolve();
+      return;
+    }
+    const jobs: Promise<unknown>[] = [];
+    let i = 0;
+    const batch = () => {
       for (const f of FILES.slice(i, i + 4)) {
         const img = new Image();
         img.src = '/art/fluent/' + f;
         kept.push(img);
-        img.decode().catch(() => undefined);
+        jobs.push(img.decode().catch(() => undefined));
       }
-    }, 400 + i * 40);
-  }
-  if (sound) later(warmSound, 1200);
+      i += 4;
+      if (i < FILES.length) {
+        window.setTimeout(batch, 60);
+        return;
+      }
+      if (sound) warmSound();
+      void Promise.all(jobs).then(() => resolve());
+    };
+    window.setTimeout(batch, 0);
+  });
+  return started;
 }

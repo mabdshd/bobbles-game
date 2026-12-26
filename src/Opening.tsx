@@ -8,7 +8,7 @@ type Phase = 'wait' | 'fly' | 'hold' | 'out';
  * same size and place, so the hand-over is invisible. Then Maple flies into her place as the "o" of Bobbles, the
  * letters appear around her, and after a moment the title fades into the garden. A tap skips it.
  */
-export function Opening({ still, onDone }: { still: boolean; onDone: () => void }) {
+export function Opening({ still, ready, onDone }: { still: boolean; ready: boolean; onDone: () => void }) {
   const [phase, setPhase] = useState<Phase>('wait');
   const flyer = useRef<SVGSVGElement>(null);
   const word = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function Opening({ still, onDone }: { still: boolean; onDone: () => void 
       setPhase('fly');
       anim = fly.animate(
         [{ transform: from === 'none' ? 'none' : from }, { transform: `translate(${cx - left - 48}px, ${cy - top - 120 * k}px) scale(${k})` }],
-        { duration: 700, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' },
+        { duration: 900, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' },
       );
       anim.onfinish = () => {
         if (!cancelled) setPhase('hold');
@@ -52,10 +52,24 @@ export function Opening({ still, onDone }: { still: boolean; onDone: () => void 
     };
   }, [still]);
 
-  // Hold the title a moment, then fade into the garden.
+  // Hold the title while the game gets ready behind it: at least 1.5 s, until the pictures and sounds are ready,
+  // and never longer than 2.2 s. Then fade into the garden. A tap skips at any moment.
+  const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (phase !== 'hold' && phase !== 'out') return;
-    const t = window.setTimeout(phase === 'hold' ? () => setPhase('out') : onDone, phase === 'hold' ? 850 : 450);
+    if (phase !== 'hold') return;
+    const min = window.setTimeout(() => setHeld(true), 1500);
+    const cap = window.setTimeout(() => setPhase('out'), 2200);
+    return () => {
+      window.clearTimeout(min);
+      window.clearTimeout(cap);
+    };
+  }, [phase]);
+  useEffect(() => {
+    if (phase === 'hold' && held && ready) setPhase('out');
+  }, [phase, held, ready]);
+  useEffect(() => {
+    if (phase !== 'out') return;
+    const t = window.setTimeout(onDone, 600);
     return () => window.clearTimeout(t);
   }, [phase]);
 
