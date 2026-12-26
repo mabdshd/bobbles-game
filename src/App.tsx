@@ -594,7 +594,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.28.0 play notes\n' +
+      'Bobbles 0.29.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -743,7 +743,7 @@ export function App() {
             </button>
           </header>
           <div className="spacer" />
-          <div className="next-card">
+          <div className="next-card" hidden={!save.seen.includes('story3')}>
             <div className="next-info">
               <b>{nextStarlit ? 'Starlit ' + (playNext - STARLIT) : 'Level ' + playNext}</b>
               <span>{nextStarlit ? 'Puzzles that never end' : untilText}</span>
@@ -877,7 +877,7 @@ export function App() {
           still={settings.reduceMotion}
           onFinish={(play) => {
             update({ ...save, seen: [...save.seen, 'story3'] });
-            if (play) open(1);
+            if (play) open(playNext);
           }}
         />
       )}
@@ -961,7 +961,7 @@ export function App() {
             <div className="about-foot">
               <Wordmark size={26} />
               <p className="version" onClick={tapVersion}>
-                Version 0.28.0 · Made by Abdullah Shahid
+                Version 0.29.0 · Made by Abdullah Shahid
               </p>
             </div>
           </div>
