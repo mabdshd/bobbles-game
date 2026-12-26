@@ -1720,3 +1720,41 @@ button.danger { background: #A3372E; border-color: #A3372E; color: #FFF8F0; }
 .garden.story .garden-col { padding-bottom: 75vh; }
 /* "+3" rises into the leaf counter from below, clear of the status bar. */
 .pill-plus { top: auto; bottom: -16px; right: -2px; }
+
+/* ===== Batch 10H: calm Settings, a picture-first How to play, a clearer Home card ===== */
+/* The leaf counter's "+3" stays above the level picture. */
+.bar { position: relative; z-index: 2; }
+/* Settings, How to play and Credits: one calm paper colour in every grove, plain white groups. */
+.page { background: #FBF6F4; }
+.page .group { background: #FFFFFF; box-shadow: none; border: 1px solid rgba(67, 41, 74, 0.07); }
+.page .group-title { margin: 22px 10px 8px; font-size: 0.9rem; }
+.group .switch, .group .row { min-height: 54px; padding: 6px 2px; }
+/* Each icon sits in a small coloured square, so the groups can be told apart at a glance. */
+.set-icon { width: 32px; height: 32px; padding: 6px; margin-right: 14px; border-radius: 10px; background: rgba(67, 41, 74, 0.07); color: var(--muted); }
+.i-sound, .i-wind, .i-vibrate, .i-hand { background: #E4F1DC; color: #3F7350; }
+.i-calm, .i-count, .i-undo { background: #E3F0FA; color: #2F6E9E; }
+.i-help, .i-story, .i-feedback, .i-hint { background: #FBEFD9; color: #95600F; }
+.i-privacy, .i-credits, .i-guide { background: #EEEAF6; color: #5E4A8A; }
+.i-reset, .row.danger .set-icon { background: #FBE6E4; color: #A3372E; }
+.danger-group { margin-top: 28px; }
+.about-foot { margin: 30px 8px 12px; text-align: center; color: var(--ink); }
+.about-foot .version { margin: 8px 0 0; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+/* How to play: the rule as a picture first, then the tools, then what has been discovered. */
+.rule-card, .tools, .howto .meet { background: #FFFFFF; border: 1px solid rgba(67, 41, 74, 0.07); border-radius: 18px; }
+.rule-card { margin: 6px 0 4px; padding: 12px 12px 14px; text-align: center; }
+.rule-art { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; }
+.page-body .rule-text { margin: 4px 6px 0; color: var(--ink); font-weight: 700; line-height: 1.4; text-align: center; }
+.howto-h, .howto .meet-title { margin: 24px 8px 8px; font-family: var(--display); font-weight: 800; font-size: 1rem; color: var(--ink); text-align: left; }
+.tools { padding: 2px 12px; }
+.tool { display: flex; align-items: center; min-height: 58px; padding: 6px 2px; font-weight: 700; color: var(--ink); }
+.tools > .tool + .tool { border-top: 1px solid rgba(67, 41, 74, 0.08); }
+.howto .howto-card { margin: 0 0 10px; padding: 12px 12px 6px; background: #FFFFFF; border: 1px solid rgba(67, 41, 74, 0.07); border-radius: 18px; text-align: center; }
+.howto .howto-card p { text-align: center; }
+.howto .meet { padding: 10px 6px 4px; }
+/* Home card: the next level, the grove's levels as small steps, and one big Play button. */
+.next-info b { font-size: 1.15rem; }
+.next-steps { display: flex; gap: 3px; margin-top: 8px; }
+.next-steps i { flex: 1; height: 6px; border-radius: 3px; background: rgba(67, 41, 74, 0.12); }
+.next-steps i.done { background: var(--moss); }
+.next-steps i.now { background: #DFA02C; }
+.next-card .play-next { min-width: 108px; padding: 0 26px; font-size: 1.1rem; }

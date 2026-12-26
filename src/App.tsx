@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CAMPAIGN, STARLIT, WORLDS, levelInfo } from './engine/engine';
 import { specialOf } from './engine/specials';
 import { hasPuzzle, puzzleFor } from './campaign';
-import { Home, Island, Plants, WORLD_TITLES, growthText, plantsFor, stageOf, timeOfDay } from './Home';
+import { Home, Island, Plants, WORLD_TITLES, growthText, plantsFor, stageOf, timeOfDay, untilGrowth } from './Home';
 import { paletteOf } from './scenes';
 import { BranchView, worldStart } from './BranchView';
 import { IntroArt, introFor, introsUpTo } from './intros';
@@ -84,7 +84,7 @@ function Leaves({ count, size = 36, pop = false }: { count: number; size?: numbe
 
 const PRIVACY_URL = 'https://bobblesgame.com/privacy';
 
-type IconName = 'sound' | 'wind' | 'vibrate' | 'calm' | 'count' | 'help' | 'story' | 'feedback' | 'reset' | 'privacy' | 'credits' | 'tool';
+type IconName = 'sound' | 'wind' | 'vibrate' | 'calm' | 'count' | 'help' | 'story' | 'feedback' | 'reset' | 'privacy' | 'credits' | 'tool' | 'hand' | 'undo' | 'hint' | 'guide';
 const ICONS: Record<IconName, string> = {
   sound: 'M4 9v6h4l5 4V5L8 9H4z M16.5 8.5a5 5 0 0 1 0 7 M19 6a8.5 8.5 0 0 1 0 12',
   wind: 'M3 8h10a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3 M3 16h7',
@@ -98,11 +98,15 @@ const ICONS: Record<IconName, string> = {
   privacy: 'M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z',
   credits: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   tool: 'M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z',
+  hand: 'M12 2v6 M12 8a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11z',
+  undo: 'M9 14L4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+  hint: 'M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  guide: 'M12 4v16 M8 20h8 M5 8h14 M5 8l-3 6a3 3 0 0 0 6 0z M19 8l-3 6a3 3 0 0 0 6 0z',
 };
 
 function Icon({ name }: { name: IconName }) {
   return (
-    <svg className="set-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={'set-icon i-' + name} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={ICONS[name]} />
     </svg>
   );
@@ -175,6 +179,33 @@ function Swinging() {
     <svg className="swinging" viewBox="-30 -60 60 96" width="72" height="115" aria-hidden="true">
       <line x1={0} y1={-60} x2={0} y2={-14} stroke="currentColor" strokeWidth={1.6} opacity={0.7} />
       <Character x={0} y={6} r={20} weight={5} kind="plain" mood="calm" badge={false} />
+    </svg>
+  );
+}
+
+/** How to play: the rule as a picture (10H). A 2 two steps out balances a 4 one step in: both sides push 4. */
+function RuleArt() {
+  return (
+    <svg className="rule-art" viewBox="-130 -44 260 132" aria-hidden="true">
+      <line x1={0} y1={-44} x2={0} y2={0} className="string" />
+      <line x1={-118} y1={0} x2={118} y2={0} className="beam" />
+      <circle cx={0} cy={0} r={7} className="pivot" />
+      <circle className="hook" cx={-48} cy={6} r={5} />
+      <circle className="hook" cx={96} cy={6} r={5} />
+      <text className="push" x={-48} y={-12} textAnchor="middle">
+        4
+      </text>
+      <text className="push" x={48} y={-12} textAnchor="middle">
+        4
+      </text>
+      <g className="steady" transform="translate(0 -24)">
+        <circle r={10} />
+        <path d="M-4.5 0.5 L-1.2 3.8 L4.8 -3.2" />
+      </g>
+      <line x1={-96} y1={0} x2={-96} y2={24} className="string" />
+      <Character x={-96} y={40} r={16} weight={2} kind="plain" mood="joy" />
+      <line x1={48} y1={0} x2={48} y2={22} className="string" />
+      <Character x={48} y={43} r={21} weight={4} kind="plain" mood="joy" />
     </svg>
   );
 }
@@ -351,6 +382,10 @@ export function App() {
   let nextSolved = 0;
   for (let n = nextStart; n < nextStart + nextWorld.length; n++) if (save.levels[n]) nextSolved++;
   const nextStarlit = playNext > STARLIT;
+  // The Home card's one goal (10H): how many more levels until this grove grows.
+  const growLeft = nextStarlit ? 0 : untilGrowth(nextSolved, nextWorld.length);
+  const groveWord = 'the ' + (WORLD_TITLES[nextWorldIndex].split(' ').pop() ?? 'grove').toLowerCase();
+  const untilText = growLeft === 0 ? WORLD_TITLES[nextWorldIndex] + ' is in full bloom' : growLeft + ' more until ' + groveWord + ' grows';
   const playLabel =
     unfinished && unfinished.level === playNext
       ? nextStarlit
@@ -559,7 +594,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.27.0 play notes\n' +
+      'Bobbles 0.28.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -710,16 +745,18 @@ export function App() {
           <div className="spacer" />
           <div className="next-card">
             <div className="next-info">
-              <b>{nextStarlit ? 'Starlit Sky' : WORLD_TITLES[nextWorldIndex]}</b>
-              <span>{nextStarlit ? 'Puzzles that never end' : growthText(nextSolved, nextWorld.length)}</span>
+              <b>{nextStarlit ? 'Starlit ' + (playNext - STARLIT) : 'Level ' + playNext}</b>
+              <span>{nextStarlit ? 'Puzzles that never end' : untilText}</span>
               {!nextStarlit && (
-                <div className="next-track" aria-hidden="true">
-                  <div style={{ width: `${Math.round((nextSolved / nextWorld.length) * 100)}%` }} />
+                <div className="next-steps" aria-hidden="true">
+                  {Array.from({ length: nextWorld.length }, (_, k) => (
+                    <i key={k} className={save.levels[nextStart + k] ? 'done' : nextStart + k === playNext ? 'now' : undefined} />
+                  ))}
                 </div>
               )}
             </div>
-            <button className="primary play-next" onClick={() => open(playNext)}>
-              {playLabel}
+            <button className="primary play-next" onClick={() => open(playNext)} aria-label={playLabel}>
+              {unfinished && unfinished.level === playNext ? 'Continue' : 'Play'}
             </button>
           </div>
         </>
@@ -879,26 +916,24 @@ export function App() {
             <span className="bar-gap" aria-hidden="true" />
           </header>
           <div className="page-body">
-            <h2 className="group-title">Sound and feel</h2>
+            <h2 className="group-title">Sound</h2>
             <div className="group">
-              <Switch icon="sound" label="Sound" hint="All game sounds" on={settings.sound} onClick={() => toggle('sound')} />
+              <Switch icon="sound" label="Sound" on={settings.sound} onClick={() => toggle('sound')} />
               <Switch icon="wind" label="Background sounds" hint="Wind and distant chimes" on={settings.ambience} onClick={() => toggle('ambience')} />
-              <Switch icon="vibrate" label="Vibration" hint="A gentle tap when a branch hangs still" on={settings.vibration} onClick={() => toggle('vibration')} />
+              <Switch icon="vibrate" label="Vibration" on={settings.vibration} onClick={() => toggle('vibration')} />
             </div>
             <h2 className="group-title">Comfort</h2>
             <div className="group">
-              <Switch icon="calm" label="Reduce motion" hint="Calmer, gentler animations" on={settings.reduceMotion} onClick={() => toggle('reduceMotion')} />
-              <Switch icon="count" label="Show move count" hint="While you play" on={settings.showMoves} onClick={() => toggle('showMoves')} />
+              <Switch icon="calm" label="Reduce motion" on={settings.reduceMotion} onClick={() => toggle('reduceMotion')} />
+              <Switch icon="count" label="Show move count" on={settings.showMoves} onClick={() => toggle('showMoves')} />
             </div>
-            <h2 className="group-title">Help</h2>
+            <h2 className="group-title">Help and about</h2>
             <div className="group">
               <Row icon="help" label="How to play" onClick={openHowto} />
               <Row icon="story" label="Replay the story" onClick={replayStory} />
               {TESTING && <Row icon="feedback" label="Send feedback to the maker" onClick={sendNotes} />}
-            </div>
-            <h2 className="group-title">Progress</h2>
-            <div className="group">
-              <Row icon="reset" label="Reset progress" hint="Start the garden again" danger onClick={() => setConfirmReset(true)} />
+              <Row icon="privacy" label="Privacy policy" href={PRIVACY_URL} />
+              <Row icon="credits" label="Credits and licences" onClick={openCredits} />
             </div>
             {tester && (
               <>
@@ -919,17 +954,15 @@ export function App() {
                 </div>
               </>
             )}
-            <h2 className="group-title">About</h2>
-            <div className="group">
-              <Row icon="privacy" label="Privacy policy" hint="Bobbles collects nothing about you" href={PRIVACY_URL} />
-              <Row icon="credits" label="Credits and licences" onClick={openCredits} />
+            {/* Erasing everything sits on its own, last, away from the everyday settings. */}
+            <div className="group danger-group">
+              <Row icon="reset" label="Reset progress" danger onClick={() => setConfirmReset(true)} />
             </div>
             <div className="about-foot">
+              <Wordmark size={26} />
               <p className="version" onClick={tapVersion}>
-                Version 0.27.0
+                Version 0.28.0 · Made by Abdullah Shahid
               </p>
-              <p>Made by Abdullah Shahid</p>
-              <p className="small">Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
             </div>
           </div>
         </section>
@@ -998,11 +1031,42 @@ export function App() {
             <span className="bar-gap" aria-hidden="true" />
           </header>
           <div className="page-body">
-            <p>Hang every Bobble so each branch hangs still. A Bobble further from the middle pushes harder.</p>
-            <p className="small">
-              Drag a Bobble onto a hook, or tap it and then a hook. Undo takes back a move. Hint first points at a Bobble,
-              then shows where it goes. Guide shows how hard each side pushes.
-            </p>
+            <div className="rule-card">
+              <RuleArt />
+              <p className="rule-text">A Bobble further out pushes harder. When both sides push the same, the branch hangs still.</p>
+            </div>
+            <h3 className="howto-h">Your tools</h3>
+            <div className="tools">
+              <div className="tool">
+                <Icon name="hand" />
+                <span className="row-text">
+                  <span>Hang a Bobble</span>
+                  <small>Drag it onto a hook, or tap it and then a hook</small>
+                </span>
+              </div>
+              <div className="tool">
+                <Icon name="undo" />
+                <span className="row-text">
+                  <span>Undo</span>
+                  <small>Takes back your last move</small>
+                </span>
+              </div>
+              <div className="tool">
+                <Icon name="hint" />
+                <span className="row-text">
+                  <span>Hint</span>
+                  <small>Points at a Bobble, then shows where it goes</small>
+                </span>
+              </div>
+              <div className="tool">
+                <Icon name="guide" />
+                <span className="row-text">
+                  <span>Guide</span>
+                  <small>Shows how hard each side pushes</small>
+                </span>
+              </div>
+            </div>
+            {introsUpTo(save.reached).some((it) => it.id !== 'welcome') && <h3 className="howto-h">Discovered so far</h3>}
             {introsUpTo(save.reached)
               .filter((it) => it.id !== 'welcome')
               .map((it) => (

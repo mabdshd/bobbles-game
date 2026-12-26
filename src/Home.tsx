@@ -79,7 +79,7 @@ export interface Item {
 }
 
 /** 0 bare, 1 sprouts, 2 young plants, 3 a tree, 4 full bloom with its resident. */
-function untilGrowth(solved: number, len: number): number {
+export function untilGrowth(solved: number, len: number): number {
   const steps = [1, Math.ceil(len * 0.3), Math.ceil(len * 0.6), len];
   const next = steps.find((s) => s > solved);
   return next === undefined ? 0 : next - solved;
@@ -412,7 +412,7 @@ export function Home({ tod, save, onBranch, onLocked, onOpen, active = true, foc
                   <Island />
                   <div className="grove-label">
                     <b>{name}</b>
-                    {g.open ? (
+                    {g.current ? null : g.open ? (
                       <small>{growthText(g.solved, g.len)}</small>
                     ) : (
                       <small>Wakes at level {g.start}</small>
