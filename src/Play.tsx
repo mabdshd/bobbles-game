@@ -38,7 +38,7 @@ interface Snap {
 export interface Sign {
   kicker?: string;
   title: string;
-  sub: string;
+  sub?: string;
   /** A special level or finale: a gold edge. */
   gold?: boolean;
   /** The grove's levels: solved, this one, still to come. */
@@ -627,9 +627,9 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   if (sign && signShown !== 'gone' && box) {
     const sc = screenOf(view, box);
     const branchY = (view.y + 33) * sc.s + sc.oy;
-    const half = 88;
-    let cx = Math.min(box.w * 0.27, sc.ox - half - 8);
-    if (cx < half + 6) cx = Math.min(box.w - half - 6, sc.ox + half + 8);
+    // Always on the left under the branch, and never past the mobile's own string.
+    const half = 76;
+    const cx = Math.max(half + 6, Math.min(box.w * 0.25, sc.ox - half - 8));
     signNode = (
       <div
         className={'level-sign' + (sign.gold ? ' gold' : '') + (signShown === 'leaving' ? ' leaving' : '')}
@@ -640,7 +640,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
         <span className="ls-thread r" aria-hidden="true" />
         {sign.kicker && <span className="ls-kicker">{sign.kicker}</span>}
         <b className="ls-title">{sign.title}</b>
-        <span className="ls-sub">{sign.sub}</span>
+        {sign.sub && <span className="ls-sub">{sign.sub}</span>}
         {sign.dots && (
           <span className="ls-dots" aria-hidden="true">
             {sign.dots.map((d, k) => (

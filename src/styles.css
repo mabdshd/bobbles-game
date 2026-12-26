@@ -1677,3 +1677,20 @@ button.danger { background: #A3372E; border-color: #A3372E; color: #FFF8F0; }
 @keyframes gust { 0% { opacity: 0; transform: translateX(-20px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateX(150px); } }
 .still .sheet.intro .story-text, .still .story-dots i { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .sheet.intro .story-text, .gust path { animation: none; } }
+
+/* ===== Batch 10E: fixes from the 0.24 screenshots ===== */
+/* The level sign: slimmer, so it always fits under the branch on the left */
+.level-sign { max-width: 152px; padding: 7px 14px 8px; }
+.ls-title { font-size: 18px; }
+.ls-dots { max-width: 124px; }
+/* Reset progress is a normal row with red words, not a red box (the red fill is only for the confirm button) */
+.group .row.danger { background: none; border-color: transparent; }
+/* Story: Skip and Next side by side at the bottom */
+.story-controls { margin-top: 12px; }
+.story-controls button { flex: 1; }
+/* Results: "4 moves." always stays together */
+.sheet.result .moves { white-space: nowrap; }
+/* Home card: text and button fit side by side on one line */
+.next-info b { font-size: 0.95rem; }
+.next-info span { font-size: 0.8rem; }
+.next-card .play-next { padding: 0 16px; font-size: 1rem; }

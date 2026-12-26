@@ -132,7 +132,7 @@ export function Character({ x, y, r, weight, kind, mood, revealed = false, ring 
             stroke={ink}
             strokeWidth={1.3}
           />
-          <text y={r * 0.92} className="tummy" fill={ink} fontSize={br * 1.3} textAnchor="middle" dominantBaseline="central">
+          <text y={by} className="tummy" fill={ink} fontSize={br * 1.3} textAnchor="middle" dominantBaseline="central">
             {label}
           </text>
         </g>

@@ -364,17 +364,17 @@ export function App() {
     const st = worldStart(info.world);
     dots = Array.from({ length: world.length }, (_, k) => (st + k === level ? 'now' : save.levels[st + k] ? 'done' : 'todo'));
   }
+  // The header already names the grove, so the sign stays small: the level, its dots, and a name for special levels.
   const sign: Sign = !world
     ? { title: 'Starlit ' + (level - STARLIT), sub: 'Starlit Sky' }
     : special
       ? {
-          kicker: special.kind === 'finale' ? 'The grove’s finale' : special.kind === 'twist' ? 'A special level' : 'Level ' + level,
+          kicker: special.kind === 'first' ? 'Level 1' : 'Level ' + level + ' · ' + (special.kind === 'finale' ? 'Finale' : 'Special'),
           title: special.name,
-          sub: special.kind === 'first' ? WORLD_NAMES[info.world] + ' · 1 of ' + world.length : 'Level ' + level + ' · ' + WORLD_NAMES[info.world],
           gold: special.kind !== 'first',
           dots,
         }
-      : { title: 'Level ' + level, sub: WORLD_NAMES[info.world] + ' · ' + (info.index + 1) + ' of ' + world.length, dots };
+      : { title: 'Level ' + level, dots };
 
   const update = (next: Save) => {
     storeSave(next);
@@ -552,7 +552,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.24.0 play notes\n' +
+      'Bobbles 0.25.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -917,7 +917,7 @@ export function App() {
             </div>
             <div className="about-foot">
               <p className="version" onClick={tapVersion}>
-                Version 0.24.0
+                Version 0.25.0
               </p>
               <p>Made by Abdullah Shahid</p>
               <p className="small">Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>

@@ -20,9 +20,6 @@ export function Story({ still, onFinish }: { still: boolean; onFinish: (play: bo
   return (
     <div className="scrim story-scrim">
       <section className="sheet intro story" role="dialog" aria-modal="true" aria-labelledby="story-title" aria-describedby="story-text">
-        <button className="story-skip" onClick={() => onFinish(false)}>
-          Skip
-        </button>
         <svg className="story-mobile" viewBox="-150 -46 300 150" aria-hidden="true">
           {k === 1 && !still && (
             <g className="gust">
@@ -57,9 +54,18 @@ export function Story({ still, onFinish }: { still: boolean; onFinish: (play: bo
             <i key={i} className={i === k ? 'on' : undefined} />
           ))}
         </div>
-        <button className="primary wide" onClick={() => (last ? onFinish(true) : setK(k + 1))}>
-          {last ? 'Let’s begin' : 'Next'}
-        </button>
+        {last ? (
+          <button className="primary wide" onClick={() => onFinish(true)}>
+            Let’s begin
+          </button>
+        ) : (
+          <div className="controls story-controls">
+            <button onClick={() => onFinish(false)}>Skip</button>
+            <button className="primary" onClick={() => setK(k + 1)}>
+              Next
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );
