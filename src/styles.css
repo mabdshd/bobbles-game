@@ -1524,3 +1524,18 @@ button:disabled { color: rgba(67, 41, 74, 0.4); border-color: rgba(67, 41, 74, 0
 @keyframes plus-float { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
 .still .sun-glow, .still .cheer-wobble, .still .leaves.pop .leaf-slot, .still .pill.bump, .still .pill-plus { animation: none; }
 @media (prefers-reduced-motion: reduce) { .sun-glow, .cheer-wobble, .leaves.pop .leaf-slot, .pill.bump, .pill-plus { animation: none; } }
+
+/* ===== Batch 9E.2: a deep sky on Home ===== */
+/* The sun: drawn, tucked into the corner, fixed while the garden scrolls (it is the farthest thing in the sky) */
+.garden-sun { top: calc(70px + var(--safe-top)); right: -18px; width: 124px; height: 124px; opacity: 1; }
+/* Clouds on their own layer behind the islands: parallax scrolling plus a slow sideways drift */
+.garden-sky { position: absolute; inset: 0; z-index: 0; pointer-events: none; will-change: transform; }
+.sky-cloud { position: absolute; height: auto; user-select: none; animation: sky-drift 40s ease-in-out infinite alternate; }
+@keyframes sky-drift { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
+.tod-night .sky-cloud { opacity: 0.3 !important; }
+.still .sky-cloud { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sky-cloud { animation: none; } }
+/* The next-step card keeps one shape: the button always beside the text, which may wrap */
+.next-card { flex-wrap: nowrap; }
+.next-info { min-width: 0; }
+.next-card .play-next { white-space: nowrap; padding: 0 18px; }

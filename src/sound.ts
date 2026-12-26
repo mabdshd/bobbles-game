@@ -192,6 +192,13 @@ export function pickUp(weight = 5): void {
   osc.stop(t + len + 0.07);
 }
 
+/** The results card: one rising chime per leaf as it pops in (k = 0, 1), and a soft sparkle for a blossom (k = 2). */
+export function reward(k: number): void {
+  const f = [659.3, 784, 1046.5][Math.max(0, Math.min(2, k))];
+  bell(f, 0, 0.06, 1.8, 0.5);
+  if (k === 2) bell(1568, 0.08, 0.03, 2.2, 0.7);
+}
+
 /** A branch hangs still: a little wind chime. */
 export function level(): void {
   [523.3, 659.3, 784].forEach((f, i) => bell(f, i * 0.09, 0.07, 2.2, 0.6));

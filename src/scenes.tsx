@@ -150,7 +150,7 @@ function DistantIslands({ v, night }: { v: View; night: boolean }) {
 }
 
 /** Our own sun (9E): a warm disc that lights the sky around it, with a slow breathing glow. The low one is the setting sun. */
-function Sun({ x, y, r, low = false }: { x: number; y: number; r: number; low?: boolean }) {
+export function Sun({ x, y, r, low = false }: { x: number; y: number; r: number; low?: boolean }) {
   const id = low ? 'sun-low' : 'sun-high';
   return (
     <g aria-hidden="true">

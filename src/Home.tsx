@@ -1,7 +1,8 @@
-import { useEffect, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { CAMPAIGN, STARLIT, WORLDS } from './engine/engine';
 import { LEVELS } from './levels';
 import type { LevelRecord, Save } from './progress';
+import { Sun } from './scenes';
 
 /** The six groves of the Hanging Garden, from the bottom (dawn) to the top (sunset). */
 export const WORLD_TITLES = ['Dewdrop Meadow', 'Willow Boughs', 'Hush Hollow', 'Breezy Heights', 'Postbird Perch', 'Blossom Bridge'];
@@ -48,6 +49,25 @@ const A = {
 };
 
 const STARS = [[8, 12], [22, 30], [40, 8], [62, 22], [80, 10], [90, 34], [14, 50], [70, 46], [34, 62], [86, 70]];
+
+/**
+ * The sky's own clouds (9E): they live on a layer behind the islands, drift slowly and scroll at
+ * 30% of the garden's speed (parallax), so the sky feels deep instead of glued to the islands.
+ * top: px from the top of the sky; off: px past the screen edge; w: width; o: opacity; s: drift seconds.
+ */
+const SKY_CLOUDS: { top: number; side: 'l' | 'r'; off: number; w: number; o: number; s: number }[] = [
+  { top: 150, side: 'l', off: -26, w: 96, o: 0.95, s: 38 },
+  { top: 340, side: 'r', off: -34, w: 124, o: 0.9, s: 46 },
+  { top: 570, side: 'l', off: -44, w: 112, o: 0.85, s: 52 },
+  { top: 790, side: 'r', off: -18, w: 82, o: 0.75, s: 34 },
+  { top: 1010, side: 'l', off: -16, w: 90, o: 0.9, s: 42 },
+  { top: 1230, side: 'r', off: -38, w: 118, o: 0.9, s: 50 },
+  { top: 1470, side: 'l', off: -30, w: 104, o: 0.85, s: 44 },
+  { top: 1700, side: 'r', off: -22, w: 92, o: 0.8, s: 40 },
+  { top: 1940, side: 'l', off: -20, w: 84, o: 0.8, s: 36 },
+  { top: 2170, side: 'r', off: -30, w: 106, o: 0.9, s: 48 },
+];
+const PARALLAX = 0.3;
 
 /** x = centre in % of the grove, y = height above the grass in px, w = width in px. */
 export interface Item {
@@ -226,12 +246,14 @@ interface Props {
   onBranch: (world: number) => void;
   onLocked: (start: number) => void;
   onOpen: (n: number) => void;
+  /** Reduce motion: the sky stays still. */
+  still?: boolean;
 }
 
 /** Add ?preview to the address to see every growth stage at once. */
 const PREVIEW = [4, 3, 2, 1, 0, -1];
 
-export function Home({ tod, save, onBranch, onLocked, onOpen }: Props) {
+export function Home({ tod, save, onBranch, onLocked, onOpen, still = false }: Props) {
   const [top, bottom] = SKIES[tod];
   const night = tod === 'night';
   const preview = new URLSearchParams(window.location.search).has('preview');
@@ -275,6 +297,33 @@ export function Home({ tod, save, onBranch, onLocked, onOpen }: Props) {
     }
   }, []);
 
+  // Parallax: the sky layer follows the garden at 30% speed, at most once per screen frame.
+  const sky = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = document.querySelector<HTMLElement>('.garden-scroll');
+    const layer = sky.current;
+    const calm = still || (!!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!box || !layer) return;
+    if (calm) {
+      layer.style.transform = '';
+      return;
+    }
+    let raf = 0;
+    const draw = () => {
+      raf = 0;
+      layer.style.transform = `translate3d(0, ${-box.scrollTop * PARALLAX}px, 0)`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    draw();
+    box.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      box.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [still]);
+
   const keys = (fn: () => void) => (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -301,15 +350,40 @@ export function Home({ tod, save, onBranch, onLocked, onOpen }: Props) {
 
   return (
     <div className={`garden tod-${tod}`} style={{ background: `linear-gradient(${top}, ${bottom})` }}>
-      {!night && <img className="garden-sun" src={ART + A.sun} alt="" draggable={false} />}
+      {!night && (
+        <svg className="garden-sun" viewBox="0 0 120 120" aria-hidden="true">
+          <Sun x={60} y={60} r={20} low={tod === 'evening'} />
+        </svg>
+      )}
       {night &&
         STARS.map(([x, y], k) => (
           <span key={k} className="garden-star" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k * 0.4}s` }} />
         ))}
+      <div className="garden-sky" ref={sky} aria-hidden="true">
+        {SKY_CLOUDS.map((c, k) => (
+          <img
+            key={k}
+            className="sky-cloud"
+            src={ART + A.cloud}
+            alt=""
+            draggable={false}
+            style={{
+              top: c.top,
+              left: c.side === 'l' ? c.off : undefined,
+              right: c.side === 'r' ? c.off : undefined,
+              width: c.w,
+              opacity: c.o,
+              animationDuration: c.s + 's',
+              animationDelay: -k * 7 + 's',
+            }}
+          />
+        ))}
+      </div>
       <div className="garden-scroll">
         <div className="garden-col">
           <div
             className="grove summit"
+            style={{ zIndex: 10 }}
             role={endlessOpen ? 'button' : undefined}
             tabIndex={endlessOpen ? 0 : undefined}
             aria-label={endlessOpen ? 'The Old Tree. Starlit Sky, play' : 'The Old Tree, asleep until every grove blooms'}
@@ -328,7 +402,7 @@ export function Home({ tod, save, onBranch, onLocked, onOpen }: Props) {
             </div>
           </div>
 
-          {[...groves].reverse().map((g) => {
+          {[...groves].reverse().map((g, k) => {
             const act = () => (g.open ? onBranch(g.wi) : onLocked(g.start));
             const name = WORLD_TITLES[g.wi];
             return (
@@ -336,13 +410,14 @@ export function Home({ tod, save, onBranch, onLocked, onOpen }: Props) {
                 key={g.wi}
                 id={g.current ? 'grove-current' : undefined}
                 className={`grove ${g.wi % 2 ? 'l' : 'r'}${g.open ? '' : ' locked'}${g.current ? ' current' : ''}`}
+                // Upper groves sit in front, so the vines hanging from an island tuck behind it and its sign.
+                style={{ zIndex: 9 - k }}
                 role="button"
                 tabIndex={0}
                 aria-label={g.open ? `${name}, ${g.solved} of ${g.len} solved` : `${name}, wakes at level ${g.start}`}
                 onClick={act}
                 onKeyDown={keys(act)}
               >
-                <img className={`grove-cloud ${g.wi % 2 ? 'r' : 'l'}`} src={ART + A.cloud} alt="" draggable={false} />
                 <div className="grove-swing" style={{ animationDelay: `${-g.wi * 1.3}s` }}>
                   <span className="vine left" />
                   <span className="vine right" />

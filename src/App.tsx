@@ -15,7 +15,7 @@ import {
   addLog, finishedAll, goldenMoves, leavesFor, loadDeclines, loadSave, loadSettings, loadUnfinished, logText, nextTitle, resetAll, storeDeclines, storeSave,
   FINAL_TITLE, storeSettings, storeUnfinished, titleFor, totalLeaves, type LevelRecord, type Save, type Settings, type Unfinished,
 } from './progress';
-import { setAmbience, setMuted } from './sound';
+import { reward, setAmbience, setMuted } from './sound';
 import { TESTING, barsFor, mirror, shareText } from './native';
 import { perfText, perfWhere, startPerf } from './perf';
 
@@ -170,6 +170,13 @@ export function App() {
   }, [tester]);
   useEffect(() => {
     perfWhere(screen === 'play' && result?.shown ? 'result' : screen);
+  }, [screen, result?.shown]);
+
+  // Each leaf on the results card rings a rising chime as it pops in (timed with the pop animation).
+  useEffect(() => {
+    if (screen !== 'play' || !result || !result.shown) return;
+    const timers = [330, 510, 690].slice(0, result.leaves).map((ms, k) => window.setTimeout(() => reward(k), ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
   }, [screen, result?.shown]);
 
   const ambienceWorld = screen === 'play' ? levelInfo(level).world : screen === 'branch' ? branch : levelInfo(save.reached).world;
@@ -558,7 +565,7 @@ export function App() {
             </button>
           </header>
           <div className="world-bg">
-            <Home tod={tod} save={save} onBranch={openBranch} onLocked={(n) => setToast(`Reach level ${n} to wake this grove.`)} onOpen={open} />
+            <Home tod={tod} save={save} onBranch={openBranch} onLocked={(n) => setToast(`Reach level ${n} to wake this grove.`)} onOpen={open} still={settings.reduceMotion} />
           </div>
           <div className="spacer" />
           <div className="next-card">
