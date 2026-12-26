@@ -1,8 +1,7 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useLayoutEffect, type CSSProperties, type KeyboardEvent } from 'react';
 import { CAMPAIGN, STARLIT, WORLDS } from './engine/engine';
 import { LEVELS } from './levels';
 import type { LevelRecord, Save } from './progress';
-import { Sun } from './scenes';
 
 /** The six groves of the Hanging Garden, from the bottom (dawn) to the top (sunset). */
 export const WORLD_TITLES = ['Dewdrop Meadow', 'Willow Boughs', 'Hush Hollow', 'Breezy Heights', 'Postbird Perch', 'Blossom Bridge'];
@@ -51,23 +50,22 @@ const A = {
 const STARS = [[8, 12], [22, 30], [40, 8], [62, 22], [80, 10], [90, 34], [14, 50], [70, 46], [34, 62], [86, 70]];
 
 /**
- * The sky's own clouds (9E): they live on a layer behind the islands, drift slowly and scroll at
- * 30% of the garden's speed (parallax), so the sky feels deep instead of glued to the islands.
- * top: px from the top of the sky; off: px past the screen edge; w: width; o: opacity; s: drift seconds.
+ * The sky (10B): clouds drift across the screen on their own, like wind, at three depths. Far ones are small,
+ * pale and slow; near ones larger and quicker. They never follow the scroll: only the islands move with a finger.
+ * top: % of the screen; w: width; o: opacity; s: seconds to cross; at: where it starts (0 to 1 across).
  */
-const SKY_CLOUDS: { top: number; side: 'l' | 'r'; off: number; w: number; o: number; s: number }[] = [
-  { top: 150, side: 'l', off: -26, w: 96, o: 0.95, s: 38 },
-  { top: 340, side: 'r', off: -34, w: 124, o: 0.9, s: 46 },
-  { top: 570, side: 'l', off: -44, w: 112, o: 0.85, s: 52 },
-  { top: 790, side: 'r', off: -18, w: 82, o: 0.75, s: 34 },
-  { top: 1010, side: 'l', off: -16, w: 90, o: 0.9, s: 42 },
-  { top: 1230, side: 'r', off: -38, w: 118, o: 0.9, s: 50 },
-  { top: 1470, side: 'l', off: -30, w: 104, o: 0.85, s: 44 },
-  { top: 1700, side: 'r', off: -22, w: 92, o: 0.8, s: 40 },
-  { top: 1940, side: 'l', off: -20, w: 84, o: 0.8, s: 36 },
-  { top: 2170, side: 'r', off: -30, w: 106, o: 0.9, s: 48 },
+const SKY: { top: number; w: number; o: number; s: number; at: number }[] = [
+  { top: 22, w: 64, o: 0.55, s: 150, at: 0.15 },
+  { top: 50, w: 70, o: 0.5, s: 165, at: 0.7 },
+  { top: 78, w: 60, o: 0.5, s: 140, at: 0.4 },
+  { top: 34, w: 96, o: 0.8, s: 110, at: 0.85 },
+  { top: 64, w: 104, o: 0.8, s: 120, at: 0.25 },
+  { top: 12, w: 128, o: 0.92, s: 85, at: 0.55 },
+  { top: 88, w: 120, o: 0.9, s: 90, at: 0.05 },
 ];
-const PARALLAX = 0.3;
+
+/** What lives in each grove, shown as a dark silhouette while it is locked: a small mystery (what is that?). */
+const TEASERS: (string | null)[] = [null, 'bird_3d.png', 'owl_3d.png', 'balloon_3d.png', 'package_3d.png', 'butterfly_3d.png'];
 
 /** x = centre in % of the grove, y = height above the grass in px, w = width in px. */
 export interface Item {
@@ -157,7 +155,10 @@ const KITS: Kit[] = [
 
 export function plantsFor(stage: number, blooms: number, world = 0): Item[] {
   const k = KITS[Math.max(0, Math.min(KITS.length - 1, world))];
-  if (stage < 0) return [{ src: A.rock, x: 50, w: 30 }];
+  if (stage < 0) {
+    const hint = TEASERS[Math.max(0, Math.min(TEASERS.length - 1, world))];
+    return hint ? [{ src: A.rock, x: 30, w: 28 }, { src: hint, x: 62, w: 36, cls: 'teaser' }] : [{ src: A.rock, x: 50, w: 30 }];
+  }
   let items: Item[];
   if (stage === 0) {
     items = [
@@ -246,14 +247,14 @@ interface Props {
   onBranch: (world: number) => void;
   onLocked: (start: number) => void;
   onOpen: (n: number) => void;
-  /** Reduce motion: the sky stays still. */
-  still?: boolean;
+  /** Home is on screen. It stays loaded in the background, so coming back to the garden is instant. */
+  active?: boolean;
 }
 
 /** Add ?preview to the address to see every growth stage at once. */
 const PREVIEW = [4, 3, 2, 1, 0, -1];
 
-export function Home({ tod, save, onBranch, onLocked, onOpen, still = false }: Props) {
+export function Home({ tod, save, onBranch, onLocked, onOpen, active = true }: Props) {
   const [top, bottom] = SKIES[tod];
   const night = tod === 'night';
   const preview = new URLSearchParams(window.location.search).has('preview');
@@ -288,41 +289,16 @@ export function Home({ tod, save, onBranch, onLocked, onOpen, still = false }: P
   const allBloom = groves.every((g) => g.stage === 4);
   const endlessOpen = save.reached > CAMPAIGN;
 
-  useEffect(() => {
+  // Each time Home comes on screen, the current grove is centred before the first frame.
+  useLayoutEffect(() => {
+    if (!active) return;
     const el = document.getElementById('grove-current');
     if (el) el.scrollIntoView({ block: 'center' });
     else {
       const box = document.querySelector('.garden-scroll');
       if (box) box.scrollTop = box.scrollHeight;
     }
-  }, []);
-
-  // Parallax: the sky layer follows the garden at 30% speed, at most once per screen frame.
-  const sky = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const box = document.querySelector<HTMLElement>('.garden-scroll');
-    const layer = sky.current;
-    const calm = still || (!!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (!box || !layer) return;
-    if (calm) {
-      layer.style.transform = '';
-      return;
-    }
-    let raf = 0;
-    const draw = () => {
-      raf = 0;
-      layer.style.transform = `translate3d(0, ${-box.scrollTop * PARALLAX}px, 0)`;
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    box.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      box.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, [still]);
+  }, [active, save.reached]);
 
   const keys = (fn: () => void) => (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -350,32 +326,34 @@ export function Home({ tod, save, onBranch, onLocked, onOpen, still = false }: P
 
   return (
     <div className={`garden tod-${tod}`} style={{ background: `linear-gradient(${top}, ${bottom})` }}>
-      {!night && (
-        <svg className="garden-sun" viewBox="0 0 120 120" aria-hidden="true">
-          <Sun x={60} y={60} r={20} low={tod === 'evening'} />
-        </svg>
-      )}
       {night &&
         STARS.map(([x, y], k) => (
           <span key={k} className="garden-star" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k * 0.4}s` }} />
         ))}
-      <div className="garden-sky" ref={sky} aria-hidden="true">
-        {SKY_CLOUDS.map((c, k) => (
+      <div className="garden-sky" aria-hidden="true">
+        {!night && (
+          <>
+            <div className={tod === 'evening' ? 'sky-sun-glow low' : 'sky-sun-glow'} />
+            <div className={tod === 'evening' ? 'sky-sun low' : 'sky-sun'} />
+          </>
+        )}
+        {SKY.map((c, k) => (
           <img
             key={k}
             className="sky-cloud"
             src={ART + A.cloud}
             alt=""
             draggable={false}
-            style={{
-              top: c.top,
-              left: c.side === 'l' ? c.off : undefined,
-              right: c.side === 'r' ? c.off : undefined,
-              width: c.w,
-              opacity: c.o,
-              animationDuration: c.s + 's',
-              animationDelay: -k * 7 + 's',
-            }}
+            style={
+              {
+                top: c.top + '%',
+                width: c.w,
+                opacity: c.o,
+                animationDuration: c.s + 's',
+                animationDelay: -c.at * c.s + 's',
+                '--rest': `calc(${c.at * 100}vw - ${c.w / 2}px)`,
+              } as CSSProperties
+            }
           />
         ))}
       </div>
@@ -394,6 +372,13 @@ export function Home({ tod, save, onBranch, onLocked, onOpen, still = false }: P
               <span className="vine left" />
               <span className="vine right" />
               <Plants items={summitItems} className={allBloom ? 'tall' : 'tall sleepy'} scale={1.25} />
+              {!allBloom && (
+                <span className="tree-zzz" aria-hidden="true">
+                  <i>z</i>
+                  <i>z</i>
+                  <i>z</i>
+                </span>
+              )}
               <Island />
               <div className="grove-label">
                 <b>The Old Tree</b>

@@ -1557,3 +1557,41 @@ button:disabled { color: rgba(67, 41, 74, 0.4); border-color: rgba(67, 41, 74, 0
   .controls button.glow::after { display: none; }
   .controls button.glow { box-shadow: 0 0 0 3px rgba(226, 179, 60, 0.6); }
 }
+
+/* ===== Batch 10B: a sky that moves on its own, Home kept loaded, crisper islands ===== */
+/* Home waits in the background while you play: not drawn, not touchable, but ready */
+.world-bg.away { visibility: hidden; pointer-events: none; content-visibility: hidden; }
+/* Clouds cross the screen by themselves (GPU only); with Reduce motion they rest in place */
+.sky-cloud { position: absolute; left: 0; height: auto; transform: translateX(var(--rest, 0)); animation: sky-cross linear infinite; will-change: transform; }
+@keyframes sky-cross { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+/* The sun: a soft disc with a slowly breathing glow, fixed in the corner (the farthest thing in the sky) */
+.sky-sun, .sky-sun-glow { position: absolute; border-radius: 50%; pointer-events: none; }
+.sky-sun { top: calc(92px + var(--safe-top)); right: 22px; width: 50px; height: 50px; background: radial-gradient(circle at 38% 34%, #FFF1B8 0%, #FFCD52 55%, #F7AE3A 100%); }
+.sky-sun-glow { top: calc(42px + var(--safe-top)); right: -28px; width: 150px; height: 150px; background: radial-gradient(circle, rgba(255, 244, 210, 0.95) 0%, rgba(255, 235, 176, 0.45) 30%, rgba(255, 231, 160, 0) 68%); animation: sun-breathe 6s ease-in-out infinite; will-change: transform, opacity; }
+.sky-sun.low { background: radial-gradient(circle at 38% 34%, #FFE3A3 0%, #FFB861 55%, #F3894B 100%); }
+.sky-sun-glow.low { background: radial-gradient(circle, rgba(255, 226, 184, 0.95) 0%, rgba(255, 211, 156, 0.45) 30%, rgba(255, 201, 138, 0) 68%); }
+.still .sky-sun-glow { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sky-sun-glow { animation: none; } }
+/* Locked islands are drawn in stone colours: no filters, so they are crisper and quicker to draw */
+.grove.locked .plants, .grove.locked .island { filter: none; }
+.grove.locked .island-top { background: radial-gradient(ellipse at 42% 30%, #E6E7E3 0%, #CFD1CB 55%, #B9BCB4 100%); box-shadow: inset 0 -5px 0 rgba(90, 92, 86, 0.18), 0 2px 0 #AEB1A9; }
+.grove.locked .island-earth {
+  background:
+    radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.14) 0 5px, transparent 6px),
+    radial-gradient(circle at 64% 62%, rgba(0, 0, 0, 0.1) 0 6px, transparent 7px),
+    linear-gradient(#A9A9A3, #8E8E88 55%, #77776F);
+}
+/* What lives there, as a dark silhouette */
+.plant.teaser { filter: brightness(0); opacity: 0.2; }
+/* The Old Tree sleeps: crisp and softly faded, with z's drifting up */
+.plants.sleepy .plant { filter: none; opacity: 0.72; }
+.tree-zzz { position: absolute; left: 64%; top: 24px; z-index: 3; pointer-events: none; font-family: var(--display); font-weight: 800; color: var(--muted); }
+.tree-zzz i { position: absolute; font-style: normal; opacity: 0; animation: zzz 4.5s ease-out infinite; will-change: transform, opacity; }
+.tree-zzz i:nth-child(1) { font-size: 14px; }
+.tree-zzz i:nth-child(2) { font-size: 18px; animation-delay: 1.5s; }
+.tree-zzz i:nth-child(3) { font-size: 22px; animation-delay: 3s; }
+@keyframes zzz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 0.8; } 100% { opacity: 0; transform: translate(18px, -40px); } }
+.still .tree-zzz i { animation: none; opacity: 0.7; }
+.still .tree-zzz i:nth-child(2) { transform: translate(9px, -18px); }
+.still .tree-zzz i:nth-child(3) { transform: translate(18px, -36px); }
+@media (prefers-reduced-motion: reduce) { .tree-zzz i { animation: none; opacity: 0.7; } }

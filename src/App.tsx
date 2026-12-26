@@ -464,7 +464,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.21.0 play notes\n' +
+      'Bobbles 0.22.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -591,6 +591,10 @@ export function App() {
 
   return (
     <main className={(settings.reduceMotion ? 'app still' : 'app') + (screen === 'play' && playNight ? ' play-night' : '') + ' grove-' + Math.min(6, ambienceWorld)} style={screen === 'play' ? { background: playBg } : screen === 'branch' ? { background: branchBg } : undefined}>
+      {/* Home stays loaded in the background, so coming back to the garden is instant. */}
+      <div className={screen === 'home' ? 'world-bg' : 'world-bg away'} aria-hidden={screen !== 'home' ? true : undefined}>
+        <Home tod={tod} save={save} onBranch={openBranch} onLocked={(n) => setToast(`Reach level ${n} to wake this grove.`)} onOpen={open} active={screen === 'home'} />
+      </div>
       {screen === 'home' && (
         <>
           <header className={'bar on-sky tod-' + tod + (tod === 'night' ? ' night' : '')}>
@@ -605,9 +609,6 @@ export function App() {
               <MenuIcon />
             </button>
           </header>
-          <div className="world-bg">
-            <Home tod={tod} save={save} onBranch={openBranch} onLocked={(n) => setToast(`Reach level ${n} to wake this grove.`)} onOpen={open} still={settings.reduceMotion} />
-          </div>
           <div className="spacer" />
           <div className="next-card">
             <div className="next-info">
@@ -856,7 +857,7 @@ export function App() {
             <h2 className="group-title">About</h2>
             <div className="group about">
               <p className="version" onClick={tapVersion}>
-                Version 0.21.0
+                Version 0.22.0
               </p>
               <p>Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
               <p>
