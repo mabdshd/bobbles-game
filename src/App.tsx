@@ -17,7 +17,8 @@ import {
 } from './progress';
 import { reward, setAmbience, setMuted } from './sound';
 import { TESTING, barsFor, mirror, shareText } from './native';
-import { perfText, perfWhere, startPerf } from './perf';
+import { perfClear, perfText, perfWhere, startPerf } from './perf';
+import { warmUp } from './warm';
 
 const WORLD_NAMES = [...WORLD_TITLES, 'Starlit Sky'];
 
@@ -152,6 +153,27 @@ export function App() {
   const [taps, setTaps] = useState(0);
   /** How many overlay steps are open in the phone's history (Settings can open How to play on top). */
   const overlay = useRef(0);
+  /** The unfinished level waiting to be saved (see keepProgress). */
+  const pendingSave = useRef<(() => void) | null>(null);
+  const saveTimer = useRef(0);
+  const flushSave = () => {
+    window.clearTimeout(saveTimer.current);
+    const job = pendingSave.current;
+    pendingSave.current = null;
+    job?.();
+  };
+  // Putting the app away saves at once.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.hidden) flushSave();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flushSave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', flushSave);
+    };
+  }, []);
 
   useEffect(() => {
     setMuted(!settings.sound);
@@ -168,8 +190,15 @@ export function App() {
   useEffect(() => {
     if (tester) startPerf();
   }, [tester]);
+
+  // Decode the pictures and build the sound engine while the player looks at the garden, not during play.
   useEffect(() => {
-    perfWhere(screen === 'play' && result?.shown ? 'result' : screen);
+    warmUp(settings.sound);
+  }, []);
+  useEffect(() => {
+    // The level screen labels its own moments (open, drag, celebrate); the app adds the others.
+    if (screen !== 'play') perfWhere(screen);
+    else if (result?.shown) perfWhere('result');
   }, [screen, result?.shown]);
 
   // Each leaf on the results card rings a rising chime as it pops in (timed with the pop animation).
@@ -187,6 +216,7 @@ export function App() {
   // Back (on screen or on the phone) goes one step: Level → Branch → Tree.
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
+      flushSave();
       // Back closes an open menu first, and stays on the same screen.
       if (overlay.current > 0) {
         overlay.current -= 1;
@@ -308,6 +338,7 @@ export function App() {
   };
 
   const back = () => {
+    flushSave();
     const s = window.history.state as { bobbles?: string } | null;
     if (s?.bobbles) window.history.back();
     else {
@@ -343,9 +374,15 @@ export function App() {
   };
 
   // Only the latest unfinished level is kept. Emptying a level (or Restart) forgets it.
+  // Saved half a second after the last move (not on every move), at once when leaving the level or the app.
   const keepProgress = (p: Omit<Unfinished, 'level'>) => {
-    if (p.arr.some((h) => !!h) || p.moves > 0 || p.hints > 0) storeUnfinished({ level, ...p });
-    else if (loadUnfinished()?.level === level) storeUnfinished(null);
+    const lv = level;
+    pendingSave.current = () => {
+      if (p.arr.some((h) => !!h) || p.moves > 0 || p.hints > 0) storeUnfinished({ level: lv, ...p });
+      else if (loadUnfinished()?.level === lv) storeUnfinished(null);
+    };
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(flushSave, 500);
   };
 
   const solvedNow = (r: Solve) => {
@@ -376,6 +413,8 @@ export function App() {
     const before = titleFor(totalLeaves(save), finishedAll(save, CAMPAIGN)).name;
     const after = titleFor(totalLeaves(next), finishedAll(next, CAMPAIGN)).name;
     update(next);
+    pendingSave.current = null;
+    window.clearTimeout(saveTimer.current);
     storeUnfinished(null);
     addLog({ level, seconds: r.seconds, moves: r.moves, hints: r.hints, leaves: earned, guide: r.guide, offer: r.offer, at: new Date().toISOString() });
     if (after !== before) setCheer(after);
@@ -425,7 +464,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.20.0 play notes\n' +
+      'Bobbles 0.21.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -452,6 +491,8 @@ export function App() {
 
   const reset = () => {
     if (!window.confirm('Erase all progress, leaves and titles?')) return;
+    pendingSave.current = null;
+    window.clearTimeout(saveTimer.current);
     resetAll();
     setSave(loadSave());
     setDeclines(0);
@@ -793,6 +834,16 @@ export function App() {
                   <button className="row" onClick={copyPerf}>
                     {perfCopied ? 'Copied' : 'Copy stutter log'}
                   </button>
+                  <button
+                    className="row"
+                    onClick={() => {
+                      perfClear();
+                      setPerfCopied(false);
+                      setToast('Stutter log cleared.');
+                    }}
+                  >
+                    Clear stutter log
+                  </button>
                   <button className="row" onClick={jump}>
                     Jump to level
                   </button>
@@ -805,7 +856,7 @@ export function App() {
             <h2 className="group-title">About</h2>
             <div className="group about">
               <p className="version" onClick={tapVersion}>
-                Version 0.20.0
+                Version 0.21.0
               </p>
               <p>Bobbles has no servers and sends nothing on its own. Your progress stays on this phone, and Android may include it in your device backup. Feedback is sent only when you choose to.</p>
               <p>

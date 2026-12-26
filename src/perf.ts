@@ -80,3 +80,13 @@ export function perfText(): string {
   const summary = [...by.entries()].map(([w, c]) => `${w} ${c}`).join(', ') || 'none';
   return ['Stutters by screen: ' + summary, 'time,ms,where,kind', ...list.map((s) => [s.at, s.ms, s.where, s.kind].join(','))].join('\n');
 }
+
+/** Starts a fresh measurement. */
+export function perfClear(): void {
+  list = [];
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // ignore
+  }
+}

@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import {
   emptyArrangement, forces, freeHooks, hint, hookKey, isSolved, lift, place, sameHook, validArrangement,
   type Arrangement, type Hook, type Puzzle,
@@ -93,8 +93,10 @@ function prefersStill(setting: boolean): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
+/** Where the drawing sits on screen for a view (the SVG's "meet" fit): screen = point × s + o. */
+function screenOf(v: View, box: { w: number; h: number }): { s: number; ox: number; oy: number } {
+  const s = Math.min(box.w / v.w, box.h / v.h);
+  return { s, ox: (box.w - v.w * s) / 2 - v.x * s, oy: (box.h - v.h * s) / 2 - v.y * s };
 }
 
 /** How far a branch tips. Small pushes still show, and bigger ones keep tipping further instead of hitting a wall. */
@@ -152,6 +154,13 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     [],
   );
 
+  // Stutter meter: the first second of a level is labelled "open".
+  useEffect(() => {
+    perfWhere('open');
+    const t = window.setTimeout(() => perfWhere('play'), 1000);
+    return () => window.clearTimeout(t);
+  }, []);
+
   // Remember if Guide was on at any moment of this try (runs before the solve check below).
   useEffect(() => {
     if (nudge) usedGuide.current = true;
@@ -163,50 +172,60 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     return () => window.clearTimeout(t);
   }, [sure]);
 
+  // Measure the stage before the first paint, so a level is drawn once at the right size (not twice).
+  useLayoutEffect(() => {
+    const r = svgRef.current?.getBoundingClientRect();
+    if (r && r.width > 0) setBox({ w: r.width, h: r.height });
+  }, []);
   useEffect(() => {
     const el = svgRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver((entries) => {
       const r = entries[0]?.contentRect;
-      if (r) setBox({ w: r.width, h: r.height });
+      if (r) setBox((b) => (b && b.w === r.width && b.h === r.height ? b : { w: r.width, h: r.height }));
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  // The view glides to the top half once the celebration is over.
+  // Once the celebration is over, the mobile moves to the top half for the results card. The new view is drawn
+  // once and the GPU glides the finished picture into place (FLIP), instead of redrawing the whole scene 33 times.
   const goal = useMemo(() => fitView(viewFor(puzzle), box, settled), [puzzle, box, settled]);
-  const [view, setView] = useState<View>(goal);
-  const viewRef = useRef<View>(goal);
-  const wasSettled = useRef(settled);
-  useEffect(() => {
-    const animate = wasSettled.current !== settled && !still;
-    wasSettled.current = settled;
-    if (!animate) {
-      viewRef.current = goal;
-      setView(goal);
-      return;
-    }
-    const from = viewRef.current;
-    const start = performance.now();
-    let raf = 0;
-    const step = (now: number) => {
-      const k = Math.min(1, (now - start) / 550);
-      const e = 1 - Math.pow(1 - k, 3);
-      const v: View = {
-        x: lerp(from.x, goal.x, e),
-        y: lerp(from.y, goal.y, e),
-        w: lerp(from.w, goal.w, e),
-        h: lerp(from.h, goal.h, e),
-        trayTop: lerp(from.trayTop, goal.trayTop, e),
-      };
-      viewRef.current = v;
-      setView(v);
-      if (k < 1) raf = requestAnimationFrame(step);
+  const view = goal;
+  const shown = useRef<{ view: View; settled: boolean }>({ view: goal, settled });
+  useLayoutEffect(() => {
+    const from = shown.current;
+    shown.current = { view: goal, settled };
+    const el = svgRef.current;
+    if (!el || !box || still || from.settled === settled) return;
+    const a = screenOf(from.view, box);
+    const b = screenOf(goal, box);
+    const k = a.s / b.s;
+    el.classList.add('gliding');
+    el.style.transition = 'none';
+    el.style.transformOrigin = '0 0';
+    el.style.transform = `translate(${a.ox - b.ox * k}px, ${a.oy - b.oy * k}px) scale(${k})`;
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => {
+        el.style.transition = 'transform 0.55s cubic-bezier(0.33, 1, 0.68, 1)';
+        el.style.transform = '';
+      });
+    });
+    const done = () => {
+      el.classList.remove('gliding');
+      el.style.transition = '';
+      el.style.transformOrigin = '';
+      el.style.transform = '';
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [goal, settled, still]);
+    const t = window.setTimeout(done, 700);
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+      window.clearTimeout(t);
+      done();
+    };
+  }, [goal, settled, box, still]);
 
   const free = useMemo(() => freeHooks(puzzle), [puzzle]);
   // The scene (sky, clouds, sun, branch) changes only with the view, never while a Bobble is dragged.
@@ -256,6 +275,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     if (solved) {
       if (!reported.current) {
         reported.current = true;
+        perfWhere('celebrate');
         if (finale) sound.finale(puzzle.pieces.map((p) => p.weight), world);
         else sound.tune(puzzle.pieces.map((p) => p.weight));
         buzz(true);
@@ -564,6 +584,14 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     usedGuide.current = nudge;
   };
 
+  // The celebration's petals fly on the GPU above the stage, from where the top branch was at the moment of solving.
+  const burstAt = useRef<{ x: number; y: number; s: number } | null>(null);
+  if (solved && !still && box && !burstAt.current) {
+    const sc = screenOf(view, box);
+    burstAt.current = { x: sc.ox, y: sc.oy, s: sc.s };
+  }
+  const burst = solved && !still ? burstAt.current : null;
+
   let status = '';
   if (solved) status = finale ? 'Balanced. The whole grove is singing.' : 'Balanced. Listen to it chime.';
   else if (sure) status = 'Tap again to start this level fresh.';
@@ -595,6 +623,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
 
   return (
     <div className={drag ? 'play dragging' : 'play'}>
+      <div className="stage-box">
       <svg
         ref={svgRef}
         className="stage"
@@ -749,29 +778,41 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
             </g>
           );
         })}
-        {solved && !still && (
-          <g transform={'translate(' + fr.pivots[0].x + ' ' + fr.pivots[0].y + ')'} aria-hidden="true">
-            {(finale ? FINALE_BURST : BURST).map(([dx, dy, rot, delay], k) => (
-              <image
+      </svg>
+      {burst && (
+        <div className="burst" style={{ left: burst.x, top: burst.y }} aria-hidden="true">
+          {(finale ? FINALE_BURST : BURST).map(([dx, dy, rot, delay], k) => {
+            const size = (finale ? 32 : 26) * burst.s;
+            return (
+              <img
                 key={k}
-                className="petal"
-                href={
+                className="burst-p"
+                src={
                   finale
                     ? '/art/fluent/' + FINALE_ART[Math.min(world, FINALE_ART.length - 1)][k % 3]
                     : k % 3 === 0
                       ? '/art/fluent/leaf_fluttering_in_wind_3d.png'
                       : '/art/fluent/cherry_blossom_3d.png'
                 }
-                x={finale ? -16 : -13}
-                y={finale ? -16 : -13}
-                width={finale ? 32 : 26}
-                height={finale ? 32 : 26}
-                style={{ '--dx': dx + 'px', '--dy': dy + 'px', '--rot': rot + 'deg', animationDelay: delay + 'ms' } as CSSProperties}
+                alt=""
+                width={size}
+                height={size}
+                style={
+                  {
+                    marginLeft: -size / 2,
+                    marginTop: -size / 2,
+                    '--dx': dx * burst.s + 'px',
+                    '--dy': dy * burst.s + 'px',
+                    '--rot': rot + 'deg',
+                    animationDelay: delay + 'ms',
+                  } as CSSProperties
+                }
               />
-            ))}
-          </g>
-        )}
-      </svg>
+            );
+          })}
+        </div>
+      )}
+      </div>
       {!settled && (
         <p className="status" aria-live="polite">
           {status}

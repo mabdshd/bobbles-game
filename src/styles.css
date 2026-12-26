@@ -1539,3 +1539,21 @@ button:disabled { color: rgba(67, 41, 74, 0.4); border-color: rgba(67, 41, 74, 0
 .next-card { flex-wrap: nowrap; }
 .next-info { min-width: 0; }
 .next-card .play-next { white-space: nowrap; padding: 0 18px; }
+
+/* ===== Batch 10A: smooth moments ===== */
+/* The stage sits in a clipping box, so the GPU can glide the finished picture into place after a solve */
+.stage-box { position: relative; flex: 1 1 0; min-height: 0; display: flex; overflow: hidden; width: calc(100% + 24px); margin: 0 -12px; }
+.play .stage-box .stage { flex: 1 1 0; width: 100%; min-width: 0; margin: 0; }
+.stage.gliding { overflow: visible; will-change: transform; }
+/* Celebration petals on their own GPU layer */
+.burst { position: absolute; width: 0; height: 0; pointer-events: none; }
+.burst-p { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; animation: petal 1.5s ease-out forwards; }
+/* The Guide button's pulse fades a ring in and out (GPU) instead of repainting a shadow */
+.controls button.glow { position: relative; animation: none; box-shadow: none; }
+.controls button.glow::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 6px rgba(226, 179, 60, 0.45); opacity: 0; pointer-events: none; animation: glow-fade 1.6s ease-in-out infinite; }
+@keyframes glow-fade { 50% { opacity: 1; } }
+.still .controls button.glow::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .controls button.glow::after { display: none; }
+  .controls button.glow { box-shadow: 0 0 0 3px rgba(226, 179, 60, 0.6); }
+}

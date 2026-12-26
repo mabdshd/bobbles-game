@@ -86,6 +86,19 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
+/** Builds the sound engine ahead of time (during idle), so the first touch never waits for the wind and echo to be made. */
+export function warm(): void {
+  if (muted || ctx || typeof window === 'undefined' || !window.AudioContext) return;
+  audio();
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      if (ctx && !muted && ctx.state === 'suspended') void ctx.resume();
+    },
+    { once: true },
+  );
+}
+
 /** Send a sound to the speakers, with some of it into the echo. */
 function route(node: AudioNode, wet: number): void {
   if (!ctx || !master || !send) return;
