@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGN, WORLDS, roleOf, targetScore } from './engine';
-import { patternOf } from './measure';
-import { CAPS } from './plan';
+import { feelOf, patternOf } from './measure';
+import { capOf, feelWindow, leastPieces } from './plan';
 import { LEVELS } from '../levels';
 
 const letter = { teach: 't', normal: '', big: 'B', breather: 'b', twist: 'T', finale: 'F' } as const;
@@ -20,16 +20,45 @@ describe('Volume 1 plan', () => {
     console.log(lines.join('\n') + '\n(t teach, B big, b breather, T twist, F finale)');
   });
 
-  it('every level is tight: at most 12 answers, and the big moments at most 6 (3 exceptions allowed)', () => {
+  it('every level is tight: at most 12 answers, and within its own limit (3 exceptions allowed)', () => {
     let over = 0;
     LEVELS.forEach((p, i) => {
       const role = roleOf(i + 1);
       if (role === 'teach') return;
       expect(p.ways, `level ${i + 1} has ${p.ways} answers`).toBeLessThanOrEqual(12);
-      if (p.ways > CAPS[role]) over++;
+      if (p.ways > capOf(i + 1)) over++;
     });
     expect(over).toBeLessThanOrEqual(3);
   });
+
+  it('enough Bobbles to place, and the counts vary within each world (prints them)', () => {
+    const few = LEVELS.flatMap((p, i) => (p.pieces.length < leastPieces(i + 1) ? [i + 1] : []));
+    expect(few.length, `levels with too few Bobbles: ${few.join(' ')}`).toBeLessThanOrEqual(1);
+    let first = 0;
+    const lines: string[] = [];
+    for (const w of WORLDS) {
+      const play = LEVELS.slice(first + w.intro.length, first + w.length).map((p) => p.pieces.length);
+      const tally = new Map<number, number>();
+      for (const k of play) tally.set(k, (tally.get(k) ?? 0) + 1);
+      lines.push(`${w.id}: ` + [...tally.entries()].sort((a, b) => a[0] - b[0]).map(([k, c]) => `${k} Bobbles x${c}`).join(', '));
+      expect(Math.max(...tally.values()) / play.length, `${w.id} uses one Bobble count too often`).toBeLessThanOrEqual(0.6);
+      first += w.length;
+    }
+    console.log(lines.join('\n'));
+  });
+
+  it('no free passes and no early walls: solved by feel within each role’s window (5 exceptions allowed)', () => {
+    const misses: string[] = [];
+    LEVELS.forEach((p, i) => {
+      const n = i + 1;
+      if (roleOf(n) === 'teach') return;
+      const [lo, hi] = feelWindow(n);
+      const f = feelOf(p, 60, n).feel;
+      if (f < lo || f > hi) misses.push(`${n} (${roleOf(n)}, ${Math.round(f * 100)}%)`);
+    });
+    console.log(`outside their feel window: ${misses.length ? misses.join(', ') : 'none'}`);
+    expect(misses.length).toBeLessThanOrEqual(5);
+  }, 180_000);
 
   it('the same pattern twice in a row only rarely, and no pattern overused in a world', () => {
     // A repeat is allowed only when the alternative would be a big jump in difficulty.

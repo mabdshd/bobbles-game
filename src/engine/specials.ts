@@ -61,10 +61,10 @@ export const SPECIALS: Record<number, Special> = {
   12: {
     name: 'The First Bloom',
     kind: 'finale',
-    idea: "the meadow's hardest puzzle: a long branch, with 6 answers or fewer",
-    limit: 6,
-    templates: [T(ONE(4), 4), T(ONE(4), 5)],
-    holds: () => true,
+    idea: "the meadow's hardest puzzle: on the long branch, with 8 answers or fewer",
+    limit: 8,
+    templates: [T(ONE(4), 5), T(ONE(4), 4)],
+    holds: (p) => p.beams[0].reach === 4,
   },
   23: {
     name: 'Little Branch, Big Load',

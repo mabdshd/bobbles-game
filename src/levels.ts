@@ -69,7 +69,95 @@ export const LEVELS: Puzzle[] = [
  {
   "beams": [
    {
-    "reach": 2
+    "reach": 3
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 9
+   }
+  ],
+  "sleepers": [],
+  "ways": 12,
+  "score": 4.9
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 7
+   },
+   {
+    "kind": "plain",
+    "weight": 9
+   }
+  ],
+  "sleepers": [],
+  "ways": 10,
+  "score": 6.2
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 7
+   },
+   {
+    "kind": "plain",
+    "weight": 9
+   }
+  ],
+  "sleepers": [],
+  "ways": 8,
+  "score": 5.5
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
    }
   ],
   "pieces": [
@@ -84,11 +172,19 @@ export const LEVELS: Puzzle[] = [
    {
     "kind": "plain",
     "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 7
+   },
+   {
+    "kind": "plain",
+    "weight": 8
    }
   ],
   "sleepers": [],
-  "ways": 2,
-  "score": 3.6
+  "ways": 10,
+  "score": 6.2
  },
  {
   "beams": [
@@ -99,7 +195,35 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 4
+    "weight": 2
+   },
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 7
+   }
+  ],
+  "sleepers": [],
+  "ways": 2,
+  "score": 7.5
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 6
    },
    {
     "kind": "plain",
@@ -117,30 +241,6 @@ export const LEVELS: Puzzle[] = [
  {
   "beams": [
    {
-    "reach": 4
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 5
-   },
-   {
-    "kind": "plain",
-    "weight": 7
-   }
-  ],
-  "sleepers": [],
-  "ways": 8,
-  "score": 5.4
- },
- {
-  "beams": [
-   {
     "reach": 3
    }
   ],
@@ -151,7 +251,11 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 4
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 5
    },
    {
     "kind": "plain",
@@ -159,12 +263,12 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 8
+    "weight": 9
    }
   ],
   "sleepers": [],
-  "ways": 8,
-  "score": 5.5
+  "ways": 6,
+  "score": 6.9
  },
  {
   "beams": [
@@ -175,55 +279,7 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 5
-   },
-   {
-    "kind": "plain",
-    "weight": 8
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 5.9
- },
- {
-  "beams": [
-   {
-    "reach": 2
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 1
-   },
-   {
-    "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 5
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 3.6
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 1
+    "weight": 3
    },
    {
     "kind": "plain",
@@ -241,30 +297,6 @@ export const LEVELS: Puzzle[] = [
   "sleepers": [],
   "ways": 4,
   "score": 6.5
- },
- {
-  "beams": [
-   {
-    "reach": 4
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 9
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 7.4
  },
  {
   "beams": [
@@ -383,12 +415,52 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 6
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 8
    }
   ],
   "sleepers": [],
-  "ways": 2,
-  "score": 8
+  "ways": 4,
+  "score": 9.6
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 3,
+    "hang": {
+     "beam": 0,
+     "side": -1,
+     "dist": 1
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 7
+   }
+  ],
+  "sleepers": [],
+  "ways": 6,
+  "score": 10.4
  },
  {
   "beams": [
@@ -399,7 +471,7 @@ export const LEVELS: Puzzle[] = [
     "reach": 2,
     "hang": {
      "beam": 0,
-     "side": 1,
+     "side": -1,
      "dist": 3
     }
    }
@@ -415,7 +487,83 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 7
+   }
+  ],
+  "sleepers": [],
+  "ways": 8,
+  "score": 10.9
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": -1,
+     "dist": 1
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
     "weight": 9
+   }
+  ],
+  "sleepers": [],
+  "ways": 2,
+  "score": 10.6
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 1
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 8
    }
   ],
   "sleepers": [],
@@ -439,74 +587,6 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 5
-   },
-   {
-    "kind": "plain",
-    "weight": 6
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 9
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": 1,
-     "dist": 3
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 3
-   },
-   {
-    "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 9
-   }
-  ],
-  "sleepers": [],
-  "ways": 4,
-  "score": 9.6
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": -1,
-     "dist": 3
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
     "weight": 1
    },
    {
@@ -515,43 +595,11 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 3
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 8
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 3,
-    "hang": {
-     "beam": 0,
-     "side": -1,
-     "dist": 2
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 3
+    "weight": 5
    },
    {
     "kind": "plain",
     "weight": 6
-   },
-   {
-    "kind": "plain",
-    "weight": 8
    }
   ],
   "sleepers": [],
@@ -567,38 +615,6 @@ export const LEVELS: Puzzle[] = [
     "reach": 3,
     "hang": {
      "beam": 0,
-     "side": 1,
-     "dist": 1
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 3
-   },
-   {
-    "kind": "plain",
-    "weight": 5
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 9
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
      "side": -1,
      "dist": 2
     }
@@ -615,7 +631,47 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
     "weight": 7
+   }
+  ],
+  "sleepers": [],
+  "ways": 6,
+  "score": 10.4
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": -1,
+     "dist": 1
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 6
    },
    {
     "kind": "plain",
@@ -623,8 +679,8 @@ export const LEVELS: Puzzle[] = [
    }
   ],
   "sleepers": [],
-  "ways": 2,
-  "score": 10.6
+  "ways": 8,
+  "score": 10.9
  },
  {
   "beams": [
@@ -643,15 +699,15 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 1
+    "weight": 2
    },
    {
     "kind": "plain",
-    "weight": 6
+    "weight": 3
    },
    {
     "kind": "plain",
-    "weight": 8
+    "weight": 7
    },
    {
     "kind": "plain",
@@ -659,8 +715,8 @@ export const LEVELS: Puzzle[] = [
    }
   ],
   "sleepers": [],
-  "ways": 4,
-  "score": 11
+  "ways": 2,
+  "score": 12
  },
  {
   "beams": [
@@ -668,7 +724,7 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 2,
+    "reach": 3,
     "hang": {
      "beam": 0,
      "side": 1,
@@ -687,12 +743,12 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 6
+    "weight": 3
    }
   ],
   "sleepers": [],
   "ways": 2,
-  "score": 8
+  "score": 9
  },
  {
   "beams": [
@@ -703,7 +759,55 @@ export const LEVELS: Puzzle[] = [
     "reach": 2,
     "hang": {
      "beam": 0,
-     "side": -1,
+     "side": 1,
+     "dist": 3
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   }
+  ],
+  "sleepers": [],
+  "ways": 4,
+  "score": 11.9
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 2
+    }
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 1,
+     "side": 1,
      "dist": 2
     }
    }
@@ -715,24 +819,24 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "plain",
     "weight": 3
    },
    {
     "kind": "plain",
-    "weight": 4
+    "weight": 6
    },
    {
     "kind": "plain",
-    "weight": 5
-   },
-   {
-    "kind": "plain",
-    "weight": 7
+    "weight": 9
    }
   ],
   "sleepers": [],
   "ways": 6,
-  "score": 11.3
+  "score": 14
  },
  {
   "beams": [
@@ -740,7 +844,7 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 2,
+    "reach": 3,
     "hang": {
      "beam": 0,
      "side": 1,
@@ -751,50 +855,6 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 5
-   },
-   {
-    "kind": "plain",
-    "weight": 6
-   },
-   {
-    "kind": "plain",
-    "weight": 7
-   },
-   {
-    "kind": "plain",
-    "weight": 9
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 12.9
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": -1,
-     "dist": 2
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 1
-   },
-   {
-    "kind": "plain",
     "weight": 2
    },
    {
@@ -803,12 +863,16 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 6
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 8
    }
   ],
   "sleepers": [],
   "ways": 4,
-  "score": 9.6
+  "score": 11
  },
  {
   "beams": [
@@ -921,11 +985,11 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 1
+    "weight": 3
    },
    {
     "kind": "plain",
-    "weight": 4
+    "weight": 5
    },
    {
     "kind": "plain",
@@ -941,9 +1005,9 @@ export const LEVELS: Puzzle[] = [
     "hook": {
      "beam": 0,
      "side": 1,
-     "dist": 3
+     "dist": 1
     },
-    "weight": 3
+    "weight": 6
    }
   ],
   "ways": 7,
@@ -953,79 +1017,9 @@ export const LEVELS: Puzzle[] = [
   "beams": [
    {
     "reach": 3
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 2
    },
    {
-    "kind": "plain",
-    "weight": 5
-   },
-   {
-    "kind": "plain",
-    "weight": 9
-   }
-  ],
-  "sleepers": [
-   {
-    "hook": {
-     "beam": 0,
-     "side": -1,
-     "dist": 3
-    },
-    "weight": 6
-   }
-  ],
-  "ways": 1,
-  "score": 5.9
- },
- {
-  "beams": [
-   {
-    "reach": 4
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 6
-   },
-   {
-    "kind": "plain",
-    "weight": 7
-   },
-   {
-    "kind": "plain",
-    "weight": 8
-   }
-  ],
-  "sleepers": [
-   {
-    "hook": {
-     "beam": 0,
-     "side": 1,
-     "dist": 3
-    },
-    "weight": 1
-   }
-  ],
-  "ways": 10,
-  "score": 6.4
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 2,
+    "reach": 3,
     "hang": {
      "beam": 0,
      "side": -1,
@@ -1040,7 +1034,7 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 5
+    "weight": 4
    },
    {
     "kind": "plain",
@@ -1048,44 +1042,130 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 9
+    "weight": 8
    }
   ],
   "sleepers": [
    {
     "hook": {
      "beam": 1,
-     "side": 1,
+     "side": -1,
      "dist": 2
     },
     "weight": 2
    }
   ],
-  "ways": 2,
-  "score": 9.7
+  "ways": 4,
+  "score": 10.3
  },
  {
   "beams": [
    {
-    "reach": 4
+    "reach": 3
+   },
+   {
+    "reach": 3,
+    "hang": {
+     "beam": 0,
+     "side": -1,
+     "dist": 2
+    }
    }
   ],
   "pieces": [
    {
     "kind": "plain",
-    "weight": 2
+    "weight": 1
    },
+   {
+    "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 8
+   }
+  ],
+  "sleepers": [
+   {
+    "hook": {
+     "beam": 1,
+     "side": -1,
+     "dist": 1
+    },
+    "weight": 3
+   }
+  ],
+  "ways": 5,
+  "score": 10
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 3,
+    "hang": {
+     "beam": 0,
+     "side": -1,
+     "dist": 1
+    }
+   }
+  ],
+  "pieces": [
    {
     "kind": "plain",
     "weight": 3
    },
    {
     "kind": "plain",
-    "weight": 8
+    "weight": 4
    },
    {
     "kind": "plain",
-    "weight": 9
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 8
+   }
+  ],
+  "sleepers": [
+   {
+    "hook": {
+     "beam": 1,
+     "side": -1,
+     "dist": 2
+    },
+    "weight": 6
+   }
+  ],
+  "ways": 3,
+  "score": 10.7
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 6
    }
   ],
   "sleepers": [
@@ -1093,13 +1173,13 @@ export const LEVELS: Puzzle[] = [
     "hook": {
      "beam": 0,
      "side": 1,
-     "dist": 3
+     "dist": 2
     },
-    "weight": 6
+    "weight": 8
    }
   ],
-  "ways": 12,
-  "score": 6.1
+  "ways": 1,
+  "score": 5.9
  },
  {
   "beams": [
@@ -1118,33 +1198,33 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
     "weight": 3
    },
    {
     "kind": "plain",
-    "weight": 5
+    "weight": 4
    },
    {
     "kind": "plain",
     "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 7
    }
   ],
   "sleepers": [
    {
     "hook": {
-     "beam": 1,
+     "beam": 0,
      "side": 1,
-     "dist": 2
+     "dist": 3
     },
-    "weight": 1
+    "weight": 5
    }
   ],
-  "ways": 3,
-  "score": 9.1
+  "ways": 2,
+  "score": 9.7
  },
  {
   "beams": [
@@ -1208,10 +1288,6 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 1
-   },
-   {
-    "kind": "plain",
     "weight": 3
    },
    {
@@ -1220,11 +1296,15 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
     "weight": 6
    },
    {
     "kind": "plain",
-    "weight": 7
+    "weight": 9
    }
   ],
   "sleepers": [
@@ -1237,8 +1317,8 @@ export const LEVELS: Puzzle[] = [
     "weight": 2
    }
   ],
-  "ways": 6,
-  "score": 10.1
+  "ways": 4,
+  "score": 10.7
  },
  {
   "beams": [
@@ -1295,10 +1375,10 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 2,
+    "reach": 3,
     "hang": {
      "beam": 0,
-     "side": -1,
+     "side": 1,
      "dist": 1
     }
    }
@@ -1310,29 +1390,29 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
     "weight": 4
    },
    {
     "kind": "plain",
-    "weight": 7
-   },
-   {
-    "kind": "plain",
-    "weight": 8
+    "weight": 5
    }
   ],
   "sleepers": [
    {
     "hook": {
      "beam": 0,
-     "side": 1,
-     "dist": 1
+     "side": -1,
+     "dist": 2
     },
     "weight": 9
    }
   ],
-  "ways": 4,
-  "score": 8.7
+  "ways": 8,
+  "score": 9.3
  },
  {
   "beams": [
@@ -1344,15 +1424,7 @@ export const LEVELS: Puzzle[] = [
     "hang": {
      "beam": 0,
      "side": -1,
-     "dist": 2
-    }
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 1,
-     "side": 1,
-     "dist": 2
+     "dist": 1
     }
    }
   ],
@@ -1363,11 +1435,15 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 3
+    "weight": 2
    },
    {
     "kind": "plain",
-    "weight": 6
+    "weight": 7
+   },
+   {
+    "kind": "plain",
+    "weight": 8
    },
    {
     "kind": "plain",
@@ -1377,15 +1453,15 @@ export const LEVELS: Puzzle[] = [
   "sleepers": [
    {
     "hook": {
-     "beam": 2,
+     "beam": 1,
      "side": -1,
-     "dist": 1
+     "dist": 2
     },
-    "weight": 2
+    "weight": 3
    }
   ],
   "ways": 3,
-  "score": 11.4
+  "score": 11.1
  },
  {
   "beams": [
@@ -1450,11 +1526,11 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 3,
+    "reach": 2,
     "hang": {
      "beam": 0,
-     "side": -1,
-     "dist": 2
+     "side": 1,
+     "dist": 3
     }
    }
   ],
@@ -1465,7 +1541,7 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 3
+    "weight": 2
    },
    {
     "kind": "plain",
@@ -1473,21 +1549,25 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 5
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 8
    }
   ],
   "sleepers": [
    {
     "hook": {
      "beam": 0,
-     "side": 1,
+     "side": -1,
      "dist": 3
     },
-    "weight": 9
+    "weight": 3
    }
   ],
-  "ways": 6,
-  "score": 9.7
+  "ways": 4,
+  "score": 10.7
  },
  {
   "beams": [
@@ -1681,77 +1761,21 @@ export const LEVELS: Puzzle[] = [
  {
   "beams": [
    {
-    "reach": 4
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 7
-   },
-   {
-    "kind": "plain",
-    "weight": 8
-   },
-   {
-    "kind": "plain",
-    "weight": 9
-   },
-   {
-    "kind": "balloon",
-    "weight": 4
-   }
-  ],
-  "sleepers": [],
-  "ways": 6,
-  "score": 8.1
- },
- {
-  "beams": [
-   {
     "reach": 3
    }
   ],
   "pieces": [
    {
     "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 7
-   },
-   {
-    "kind": "plain",
-    "weight": 9
-   },
-   {
-    "kind": "balloon",
-    "weight": 4
-   }
-  ],
-  "sleepers": [],
-  "ways": 8,
-  "score": 5.5
- },
- {
-  "beams": [
-   {
-    "reach": 4
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 3
-   },
-   {
-    "kind": "plain",
-    "weight": 4
+    "weight": 6
    },
    {
     "kind": "plain",
     "weight": 8
+   },
+   {
+    "kind": "balloon",
+    "weight": 1
    },
    {
     "kind": "balloon",
@@ -1760,7 +1784,7 @@ export const LEVELS: Puzzle[] = [
   ],
   "sleepers": [],
   "ways": 4,
-  "score": 8.7
+  "score": 6.5
  },
  {
   "beams": [
@@ -1771,7 +1795,51 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 7
+   },
+   {
+    "kind": "plain",
+    "weight": 8
+   },
+   {
+    "kind": "balloon",
     "weight": 1
+   }
+  ],
+  "sleepers": [],
+  "ways": 6,
+  "score": 5.9
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 3
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 7
    },
    {
     "kind": "plain",
@@ -1780,6 +1848,42 @@ export const LEVELS: Puzzle[] = [
    {
     "kind": "balloon",
     "weight": 2
+   }
+  ],
+  "sleepers": [],
+  "ways": 8,
+  "score": 10.9
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 2
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 7
    },
    {
     "kind": "balloon",
@@ -1787,8 +1891,8 @@ export const LEVELS: Puzzle[] = [
    }
   ],
   "sleepers": [],
-  "ways": 2,
-  "score": 7.5
+  "ways": 6,
+  "score": 11.3
  },
  {
   "beams": [
@@ -1811,11 +1915,11 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 2
+    "weight": 7
    },
    {
     "kind": "plain",
-    "weight": 7
+    "weight": 8
    },
    {
     "kind": "plain",
@@ -1823,27 +1927,23 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "balloon",
-    "weight": 1
+    "weight": 4
    }
   ],
   "sleepers": [],
-  "ways": 6,
-  "score": 11.3
+  "ways": 4,
+  "score": 11.9
  },
  {
   "beams": [
    {
-    "reach": 4
+    "reach": 3
    }
   ],
   "pieces": [
    {
     "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 5
+    "weight": 3
    },
    {
     "kind": "plain",
@@ -1851,12 +1951,16 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "balloon",
-    "weight": 3
+    "weight": 1
+   },
+   {
+    "kind": "balloon",
+    "weight": 4
    }
   ],
   "sleepers": [],
-  "ways": 12,
-  "score": 7.1
+  "ways": 2,
+  "score": 7.5
  },
  {
   "beams": [
@@ -1879,11 +1983,11 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 5
+    "weight": 3
    },
    {
     "kind": "plain",
-    "weight": 6
+    "weight": 7
    },
    {
     "kind": "plain",
@@ -1891,11 +1995,47 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "balloon",
-    "weight": 3
+    "weight": 1
    }
   ],
   "sleepers": [],
-  "ways": 10,
+  "ways": 8,
+  "score": 10.9
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 1
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "balloon",
+    "weight": 4
+   }
+  ],
+  "sleepers": [],
+  "ways": 2,
   "score": 10.6
  },
  {
@@ -1907,8 +2047,8 @@ export const LEVELS: Puzzle[] = [
     "reach": 2,
     "hang": {
      "beam": 0,
-     "side": -1,
-     "dist": 2
+     "side": 1,
+     "dist": 3
     }
    }
   ],
@@ -1919,32 +2059,8 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 3
+    "weight": 5
    },
-   {
-    "kind": "plain",
-    "weight": 8
-   },
-   {
-    "kind": "plain",
-    "weight": 9
-   },
-   {
-    "kind": "balloon",
-    "weight": 3
-   }
-  ],
-  "sleepers": [],
-  "ways": 4,
-  "score": 11.9
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   }
-  ],
-  "pieces": [
    {
     "kind": "plain",
     "weight": 7
@@ -1955,16 +2071,12 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "balloon",
-    "weight": 2
-   },
-   {
-    "kind": "balloon",
-    "weight": 3
+    "weight": 1
    }
   ],
   "sleepers": [],
-  "ways": 2,
-  "score": 7.5
+  "ways": 4,
+  "score": 11.9
  },
  {
   "beams": [
@@ -2021,7 +2133,7 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 3,
+    "reach": 2,
     "hang": {
      "beam": 0,
      "side": -1,
@@ -2036,33 +2148,28 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 9
+   },
+   {
+    "kind": "balloon",
     "weight": 3
-   },
-   {
-    "kind": "plain",
-    "weight": 6
-   },
-   {
-    "kind": "plain",
-    "weight": 8
    },
    {
     "kind": "balloon",
     "weight": 4
    }
   ],
-  "sleepers": [
-   {
-    "hook": {
-     "beam": 1,
-     "side": 1,
-     "dist": 2
-    },
-    "weight": 9
-   }
-  ],
-  "ways": 5,
-  "score": 12.6
+  "sleepers": [],
+  "ways": 6,
+  "score": 13.3
  },
  {
   "beams": [
@@ -2073,8 +2180,8 @@ export const LEVELS: Puzzle[] = [
     "reach": 3,
     "hang": {
      "beam": 0,
-     "side": -1,
-     "dist": 2
+     "side": 1,
+     "dist": 1
     }
    }
   ],
@@ -2089,7 +2196,7 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 8
+    "weight": 4
    },
    {
     "kind": "plain",
@@ -2097,7 +2204,7 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "balloon",
-    "weight": 3
+    "weight": 4
    }
   ],
   "sleepers": [
@@ -2213,35 +2320,15 @@ export const LEVELS: Puzzle[] = [
  {
   "beams": [
    {
-    "reach": 4
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "wrapped",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 6
-   },
-   {
-    "kind": "plain",
-    "weight": 7
-   },
-   {
-    "kind": "plain",
-    "weight": 9
-   }
-  ],
-  "sleepers": [],
-  "ways": 12,
-  "score": 7.1
- },
- {
-  "beams": [
-   {
     "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": -1,
+     "dist": 1
+    }
    }
   ],
   "pieces": [
@@ -2250,36 +2337,12 @@ export const LEVELS: Puzzle[] = [
     "weight": 2
    },
    {
-    "kind": "wrapped",
+    "kind": "plain",
     "weight": 4
    },
    {
-    "kind": "plain",
+    "kind": "wrapped",
     "weight": 6
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 5.9
- },
- {
-  "beams": [
-   {
-    "reach": 4
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 3
-   },
-   {
-    "kind": "wrapped",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 5
    },
    {
     "kind": "plain",
@@ -2287,8 +2350,53 @@ export const LEVELS: Puzzle[] = [
    }
   ],
   "sleepers": [],
-  "ways": 10,
-  "score": 7.4
+  "ways": 6,
+  "score": 9
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 3,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 2
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "wrapped",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 8
+   }
+  ],
+  "sleepers": [
+   {
+    "hook": {
+     "beam": 0,
+     "side": -1,
+     "dist": 2
+    },
+    "weight": 3
+   }
+  ],
+  "ways": 4,
+  "score": 10.3
  },
  {
   "beams": [
@@ -2306,7 +2414,7 @@ export const LEVELS: Puzzle[] = [
   ],
   "pieces": [
    {
-    "kind": "plain",
+    "kind": "wrapped",
     "weight": 2
    },
    {
@@ -2314,17 +2422,53 @@ export const LEVELS: Puzzle[] = [
     "weight": 4
    },
    {
-    "kind": "wrapped",
-    "weight": 8
+    "kind": "plain",
+    "weight": 5
    },
    {
     "kind": "plain",
-    "weight": 9
+    "weight": 8
    }
   ],
   "sleepers": [],
   "ways": 4,
   "score": 9.6
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 2
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 8
+   },
+   {
+    "kind": "wrapped",
+    "weight": 9
+   }
+  ],
+  "sleepers": [],
+  "ways": 2,
+  "score": 10.6
  },
  {
   "beams": [
@@ -2359,7 +2503,7 @@ export const LEVELS: Puzzle[] = [
     "reach": 3,
     "hang": {
      "beam": 0,
-     "side": 1,
+     "side": -1,
      "dist": 1
     }
    }
@@ -2367,33 +2511,33 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 2
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 3
    },
    {
     "kind": "wrapped",
-    "weight": 5
+    "weight": 6
    },
    {
     "kind": "plain",
-    "weight": 8
-   },
-   {
-    "kind": "plain",
-    "weight": 9
+    "weight": 7
    }
   ],
   "sleepers": [
    {
     "hook": {
-     "beam": 1,
+     "beam": 0,
      "side": 1,
      "dist": 3
     },
-    "weight": 3
+    "weight": 5
    }
   ],
-  "ways": 4,
-  "score": 10.3
+  "ways": 6,
+  "score": 9.7
  },
  {
   "beams": [
@@ -2405,31 +2549,31 @@ export const LEVELS: Puzzle[] = [
     "hang": {
      "beam": 0,
      "side": -1,
-     "dist": 3
+     "dist": 1
     }
    }
   ],
   "pieces": [
    {
     "kind": "plain",
-    "weight": 4
+    "weight": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "wrapped",
+    "weight": 5
    },
    {
     "kind": "plain",
     "weight": 6
-   },
-   {
-    "kind": "wrapped",
-    "weight": 8
-   },
-   {
-    "kind": "plain",
-    "weight": 9
    }
   ],
   "sleepers": [],
-  "ways": 2,
-  "score": 10.6
+  "ways": 4,
+  "score": 9.6
  },
  {
   "beams": [
@@ -2505,11 +2649,51 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 3,
+    "reach": 2,
     "hang": {
      "beam": 0,
      "side": -1,
-     "dist": 2
+     "dist": 3
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 2
+   },
+   {
+    "kind": "plain",
+    "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "wrapped",
+    "weight": 8
+   },
+   {
+    "kind": "balloon",
+    "weight": 4
+   }
+  ],
+  "sleepers": [],
+  "ways": 8,
+  "score": 10.9
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 1
     }
    }
   ],
@@ -2529,56 +2713,15 @@ export const LEVELS: Puzzle[] = [
    {
     "kind": "plain",
     "weight": 7
-   }
-  ],
-  "sleepers": [
-   {
-    "hook": {
-     "beam": 0,
-     "side": -1,
-     "dist": 1
-    },
-    "weight": 2
-   }
-  ],
-  "ways": 2,
-  "score": 11.3
- },
- {
-  "beams": [
-   {
-    "reach": 3
    },
    {
-    "reach": 3,
-    "hang": {
-     "beam": 0,
-     "side": -1,
-     "dist": 2
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
+    "kind": "balloon",
     "weight": 1
-   },
-   {
-    "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 6
-   },
-   {
-    "kind": "wrapped",
-    "weight": 7
    }
   ],
   "sleepers": [],
-  "ways": 2,
-  "score": 12
+  "ways": 4,
+  "score": 11.9
  },
  {
   "beams": [
@@ -2732,15 +2875,15 @@ export const LEVELS: Puzzle[] = [
     "hang": {
      "beam": 0,
      "side": -1,
-     "dist": 1
+     "dist": 2
     }
    },
    {
     "reach": 2,
     "hang": {
-     "beam": 1,
+     "beam": 0,
      "side": 1,
-     "dist": 2
+     "dist": 3
     }
    }
   ],
@@ -2751,7 +2894,7 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 2
+    "weight": 3
    },
    {
     "kind": "plain",
@@ -2764,11 +2907,15 @@ export const LEVELS: Puzzle[] = [
    {
     "kind": "plain",
     "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 8
    }
   ],
   "sleepers": [],
-  "ways": 4,
-  "score": 14.5
+  "ways": 8,
+  "score": 16.3
  },
  {
   "beams": [
@@ -2905,74 +3052,6 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": 1,
-     "dist": 1
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 2,
-    "twin": 1
-   },
-   {
-    "kind": "plain",
-    "weight": 4,
-    "twin": 0
-   },
-   {
-    "kind": "plain",
-    "weight": 6
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 8
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": -1,
-     "dist": 2
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 1,
-    "twin": 1
-   },
-   {
-    "kind": "plain",
-    "weight": 2,
-    "twin": 0
-   },
-   {
-    "kind": "plain",
-    "weight": 3
-   }
-  ],
-  "sleepers": [],
-  "ways": 2,
-  "score": 8
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
     "reach": 3,
     "hang": {
      "beam": 0,
@@ -2984,21 +3063,21 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 3,
-    "twin": 2
+    "weight": 2
    },
    {
     "kind": "plain",
-    "weight": 5
-   },
-   {
-    "kind": "plain",
-    "weight": 6,
-    "twin": 0
+    "weight": 4,
+    "twin": 3
    },
    {
     "kind": "plain",
     "weight": 7
+   },
+   {
+    "kind": "plain",
+    "weight": 8,
+    "twin": 1
    }
   ],
   "sleepers": [],
@@ -3015,27 +3094,103 @@ export const LEVELS: Puzzle[] = [
     "hang": {
      "beam": 0,
      "side": 1,
-     "dist": 3
+     "dist": 1
     }
    }
   ],
   "pieces": [
    {
     "kind": "plain",
-    "weight": 1
+    "weight": 2
    },
+   {
+    "kind": "plain",
+    "weight": 3,
+    "twin": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 6,
+    "twin": 1
+   }
+  ],
+  "sleepers": [],
+  "ways": 4,
+  "score": 9.6
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 2
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 2,
+    "twin": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 8,
+    "twin": 0
+   }
+  ],
+  "sleepers": [],
+  "ways": 4,
+  "score": 9.6
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": -1,
+     "dist": 1
+    }
+   }
+  ],
+  "pieces": [
    {
     "kind": "plain",
     "weight": 2
    },
    {
     "kind": "plain",
-    "weight": 7,
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 6,
     "twin": 3
    },
    {
     "kind": "plain",
-    "weight": 8,
+    "weight": 7,
     "twin": 2
    }
   ],
@@ -3083,7 +3238,7 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 2,
+    "reach": 3,
     "hang": {
      "beam": 0,
      "side": -1,
@@ -3094,26 +3249,26 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 1
-   },
-   {
-    "kind": "plain",
-    "weight": 2,
-    "twin": 3
-   },
-   {
-    "kind": "plain",
-    "weight": 3
+    "weight": 2
    },
    {
     "kind": "plain",
     "weight": 4,
+    "twin": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "plain",
+    "weight": 8,
     "twin": 1
    }
   ],
   "sleepers": [],
-  "ways": 4,
-  "score": 9.6
+  "ways": 6,
+  "score": 10.4
  },
  {
   "beams": [
@@ -3319,18 +3474,10 @@ export const LEVELS: Puzzle[] = [
     "reach": 3
    },
    {
-    "reach": 2,
+    "reach": 3,
     "hang": {
      "beam": 0,
      "side": -1,
-     "dist": 3
-    }
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": 1,
      "dist": 2
     }
    }
@@ -3338,16 +3485,51 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 2
+    "weight": 2,
+    "twin": 1
    },
    {
     "kind": "plain",
     "weight": 3,
-    "twin": 4
+    "twin": 0
    },
    {
     "kind": "plain",
     "weight": 4
+   },
+   {
+    "kind": "plain",
+    "weight": 7
+   }
+  ],
+  "sleepers": [],
+  "ways": 2,
+  "score": 12
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 3
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 2,
+    "twin": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 4,
+    "twin": 0
    },
    {
     "kind": "plain",
@@ -3355,13 +3537,12 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 6,
-    "twin": 1
+    "weight": 8
    }
   ],
   "sleepers": [],
-  "ways": 4,
-  "score": 14.5
+  "ways": 2,
+  "score": 10.6
  },
  {
   "beams": [
@@ -3373,44 +3554,6 @@ export const LEVELS: Puzzle[] = [
     "hang": {
      "beam": 0,
      "side": -1,
-     "dist": 2
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 1
-   },
-   {
-    "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 4,
-    "twin": 3
-   },
-   {
-    "kind": "plain",
-    "weight": 6,
-    "twin": 2
-   }
-  ],
-  "sleepers": [],
-  "ways": 4,
-  "score": 9.6
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": 1,
      "dist": 1
     }
    },
@@ -3418,7 +3561,7 @@ export const LEVELS: Puzzle[] = [
     "reach": 2,
     "hang": {
      "beam": 1,
-     "side": -1,
+     "side": 1,
      "dist": 2
     }
    }
@@ -3426,16 +3569,17 @@ export const LEVELS: Puzzle[] = [
   "pieces": [
    {
     "kind": "plain",
-    "weight": 1,
-    "twin": 4
+    "weight": 2,
+    "twin": 2
    },
    {
     "kind": "plain",
-    "weight": 2
+    "weight": 3
    },
    {
-    "kind": "wrapped",
-    "weight": 4
+    "kind": "plain",
+    "weight": 4,
+    "twin": 0
    },
    {
     "kind": "plain",
@@ -3443,67 +3587,7 @@ export const LEVELS: Puzzle[] = [
    },
    {
     "kind": "plain",
-    "weight": 8,
-    "twin": 0
-   }
-  ],
-  "sleepers": [
-   {
-    "hook": {
-     "beam": 0,
-     "side": 1,
-     "dist": 2
-    },
-    "weight": 7
-   }
-  ],
-  "ways": 2,
-  "score": 14.8
- },
- {
-  "beams": [
-   {
-    "reach": 3
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": -1,
-     "dist": 3
-    }
-   },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": 1,
-     "dist": 2
-    }
-   }
-  ],
-  "pieces": [
-   {
-    "kind": "plain",
-    "weight": 1,
-    "twin": 3
-   },
-   {
-    "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 5,
-    "twin": 0
-   },
-   {
-    "kind": "plain",
-    "weight": 8
+    "weight": 9
    }
   ],
   "sleepers": [],
@@ -3519,8 +3603,8 @@ export const LEVELS: Puzzle[] = [
     "reach": 2,
     "hang": {
      "beam": 0,
-     "side": -1,
-     "dist": 2
+     "side": 1,
+     "dist": 1
     }
    },
    {
@@ -3534,63 +3618,12 @@ export const LEVELS: Puzzle[] = [
   ],
   "pieces": [
    {
-    "kind": "plain",
-    "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 3
-   },
-   {
     "kind": "wrapped",
-    "weight": 7,
-    "twin": 4
-   },
-   {
-    "kind": "plain",
-    "weight": 8
-   },
-   {
-    "kind": "plain",
-    "weight": 9,
-    "twin": 2
-   }
-  ],
-  "sleepers": [
-   {
-    "hook": {
-     "beam": 2,
-     "side": 1,
-     "dist": 2
-    },
     "weight": 1
-   }
-  ],
-  "ways": 1,
-  "score": 15.8
- },
- {
-  "beams": [
-   {
-    "reach": 3
    },
-   {
-    "reach": 2,
-    "hang": {
-     "beam": 0,
-     "side": 1,
-     "dist": 1
-    }
-   }
-  ],
-  "pieces": [
    {
     "kind": "plain",
     "weight": 2
-   },
-   {
-    "kind": "plain",
-    "weight": 4
    },
    {
     "kind": "plain",
@@ -3607,9 +3640,110 @@ export const LEVELS: Puzzle[] = [
     "weight": 9
    }
   ],
+  "sleepers": [
+   {
+    "hook": {
+     "beam": 1,
+     "side": -1,
+     "dist": 2
+    },
+    "weight": 3
+   }
+  ],
+  "ways": 4,
+  "score": 13.8
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": -1,
+     "dist": 3
+    }
+   },
+   {
+    "reach": 2,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 2
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 2,
+    "twin": 2
+   },
+   {
+    "kind": "plain",
+    "weight": 3
+   },
+   {
+    "kind": "plain",
+    "weight": 4,
+    "twin": 0
+   },
+   {
+    "kind": "plain",
+    "weight": 5
+   },
+   {
+    "kind": "plain",
+    "weight": 6
+   },
+   {
+    "kind": "balloon",
+    "weight": 3
+   }
+  ],
   "sleepers": [],
-  "ways": 6,
-  "score": 11.3
+  "ways": 4,
+  "score": 17.3
+ },
+ {
+  "beams": [
+   {
+    "reach": 3
+   },
+   {
+    "reach": 3,
+    "hang": {
+     "beam": 0,
+     "side": 1,
+     "dist": 1
+    }
+   }
+  ],
+  "pieces": [
+   {
+    "kind": "plain",
+    "weight": 2,
+    "twin": 1
+   },
+   {
+    "kind": "plain",
+    "weight": 4,
+    "twin": 0
+   },
+   {
+    "kind": "plain",
+    "weight": 8
+   },
+   {
+    "kind": "plain",
+    "weight": 9
+   }
+  ],
+  "sleepers": [],
+  "ways": 2,
+  "score": 12
  },
  {
   "beams": [

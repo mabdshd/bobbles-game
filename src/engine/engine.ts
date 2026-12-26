@@ -632,10 +632,11 @@ export function levelInfo(n: number): { world: number; index: number } {
  * The planned difficulty of each world, in bits: where it starts and where it
  * ends before the finale. Each new idea starts below the previous world's end.
  */
+// 9D: the first three worlds aim higher (old-versus-new comparison); the later three stay as they were.
 const PLAN: { lo: number; hi: number }[] = [
-  { lo: 4, hi: 7.5 },
-  { lo: 7, hi: 12.5 },
-  { lo: 7, hi: 13 },
+  { lo: 5, hi: 8.5 },
+  { lo: 8, hi: 13 },
+  { lo: 7.5, hi: 13.5 },
   { lo: 6.5, hi: 13.5 },
   { lo: 7, hi: 14 },
   { lo: 8, hi: 15 },
@@ -680,7 +681,7 @@ export function targetScore(n: number): number {
   if (role === 'finale') return hi + 1.5;
   if (role === 'big') return base + 1.5;
   if (role === 'twist') return base + 1;
-  if (role === 'breather') return base - 3;
+  if (role === 'breather') return base - 2;
   return base;
 }
 
