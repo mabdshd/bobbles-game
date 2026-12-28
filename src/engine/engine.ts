@@ -78,6 +78,8 @@ export interface World {
   twist: number;
   intro: Puzzle[];
   templates: Template[];
+  /** What every level is for, one letter each (11C): t teach, p practice, n normal, b breather, B big, T twist, F finale. */
+  roles: string;
 }
 
 export const WAYS_CAP = 500;
@@ -413,6 +415,12 @@ export const INTRO = {
   twins1: made([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [bob(1, { twin: 1 }), bob(2, { twin: 0 }), bob(3)]),
   /** Blossom Bridge 2: this time the twins share the top branch, while a 3 and a 6 balance the little one. */
   twins2: made([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [bob(5, { twin: 1 }), bob(2, { twin: 0 }), bob(3), bob(6)]),
+  /** 11C, Dewdrop Meadow 3: a 1 and a 2 team up against a 4, on the short branch. */
+  meadowThree: made([{ reach: 2 }], [bob(1), bob(2), bob(4)]),
+  /** 11C, Willow Boughs 1: two 2s balance on the little branch, and together they push like the 4 across from them. */
+  branchEasy: made([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: 1, dist: 1 } }], [bob(2), bob(2), bob(4)]),
+  /** 11C, Willow Boughs 2: the little branch hangs two out, so its two 1s push like the 4 one out. */
+  branchFar: made([{ reach: 2 }, { reach: 2, hang: { beam: 0, side: -1, dist: 2 } }], [bob(1), bob(1), bob(4)]),
 };
 
 const FALLBACK: Puzzle = { ...INTRO.three, score: -1 };
@@ -528,85 +536,86 @@ export const CHAINS: BeamSpec[][] = [1, 2].flatMap((dist) =>
   ),
 );
 
-/** Volume 1: six worlds. Each introduces one new idea, then mixes it with the earlier ones. */
+/**
+ * Volume 1: six worlds. Each introduces one new idea, then mixes it with the earlier ones.
+ * 11C: `roles` spells out what every level is for. Every grove has the same shape: teach, practise the new idea on
+ * its own, climb with a rest after each step, a twist about two-thirds in (then a rest), a rest two levels before the
+ * finale, and a finale made of familiar ideas.
+ */
 export const WORLDS: World[] = [
   {
     id: 'meadow',
     length: 12,
     twist: 7,
-    intro: [INTRO.same, INTRO.distance, INTRO.three],
-    templates: [T(ONE(2), 3), T(ONE(3), 3), T(ONE(4), 3), T(ONE(3), 4), T(ONE(4), 4), T(ONE(4), 5)],
+    roles: 'tttppnbTbBbF',
+    intro: [INTRO.same, INTRO.distance, INTRO.meadowThree],
+    templates: [T(ONE(3), 3), T(ONE(3), 4), T(ONE(3), 5), T(ONE(4), 3), T(ONE(4), 4)],
   },
   {
     id: 'branches',
     length: 16,
     twist: 10,
-    intro: [INTRO.branch, INTRO.branch2],
-    templates: [T(TWOS, 3), T(WIDE, 3), T(TWOS, 4), T(WIDE, 4), T(TWOS, 5), T(THREES, 5), T(CHAINS, 4), T(CHAINS, 5)],
+    roles: 'ttpppnbnnbTbnbnF',
+    intro: [INTRO.branchEasy, INTRO.branchFar],
+    templates: [T(TWOS, 3), T(TWOS, 4), T(WIDE, 3), T(WIDE, 4), T(THREES, 4), T(THREES, 5)],
   },
   {
     id: 'sleepers',
     length: 16,
     twist: 10,
+    roles: 'ttpppnbnBbTbnbnF',
     intro: [INTRO.hush1, INTRO.hush2],
     templates: [
+      T(ONE(3), 2, { sleepers: 1 }),
       T(ONE(3), 3, { sleepers: 1 }),
-      T(ONE(4), 4, { sleepers: 1 }),
-      T(WIDE, 4, { sleepers: 1 }),
+      T(ONE(4), 3, { sleepers: 1 }),
+      T(TWOS, 3, { sleepers: 1 }),
       T(TWOS, 4, { sleepers: 1 }),
-      T(TWOS, 4, { sleepers: 2 }),
-      T(TWOS, 5, { sleepers: 1 }),
-      T(CHAINS, 4, { sleepers: 1 }),
-      T(THREES, 5, { sleepers: 1 }),
+      T(WIDE, 4, { sleepers: 1 }),
     ],
   },
   {
     id: 'balloons',
     length: 18,
     twist: 12,
+    roles: 'ttpppnbnBbnnTbnbnF',
     intro: [INTRO.breezy1, INTRO.breezy2],
     templates: [
+      T(ONE(3), 2, { balloons: 1 }),
       T(ONE(3), 3, { balloons: 1 }),
-      T(ONE(3), 2, { balloons: 2 }),
       T(ONE(4), 3, { balloons: 1 }),
+      T(TWOS, 3, { balloons: 1 }),
       T(TWOS, 4, { balloons: 1 }),
-      T(WIDE, 4, { balloons: 1, sleepers: 1 }),
-      T(TWOS, 4, { balloons: 2 }),
-      T(CHAINS, 4, { balloons: 1 }),
-      T(THREES, 5, { balloons: 1, sleepers: 1 }),
+      T(TWOS, 3, { balloons: 1, sleepers: 1 }),
     ],
   },
   {
     id: 'wrapped',
     length: 18,
     twist: 12,
+    roles: 'ttpppnbnBbnnTbnbnF',
     intro: [INTRO.post1, INTRO.post2],
     templates: [
+      T(ONE(3), 2, { wrapped: 1 }),
       T(ONE(3), 3, { wrapped: 1 }),
-      T(ONE(4), 4, { wrapped: 1 }),
+      T(ONE(4), 3, { wrapped: 1 }),
+      T(TWOS, 3, { wrapped: 1 }),
       T(TWOS, 4, { wrapped: 1 }),
-      T(WIDE, 4, { wrapped: 1, sleepers: 1 }),
-      T(TWOS, 4, { wrapped: 1, balloons: 1 }),
-      T(CHAINS, 5, { wrapped: 1 }),
-      T(THREES, 5, { wrapped: 1, sleepers: 1 }),
-      T(THREES, 6, { wrapped: 1 }),
+      T(TWOS, 3, { wrapped: 1, balloons: 1 }),
     ],
   },
   {
     id: 'twins',
     length: 20,
     twist: 13,
-    intro: [INTRO.twins1, INTRO.twins2],
+    roles: 'tpppnbnBbnnbnTbnBbnF',
+    intro: [INTRO.twins1],
     templates: [
       T(TWOS, 3, { twins: 1 }),
       T(TWOS, 4, { twins: 1 }),
       T(WIDE, 4, { twins: 1 }),
-      T(TWOS, 5, { twins: 1 }),
-      T(CHAINS, 5, { twins: 1 }),
-      T(THREES, 5, { twins: 1 }),
-      T(THREES, 5, { twins: 1, balloons: 1 }),
-      T(CHAINS, 5, { twins: 1, sleepers: 1, wrapped: 1 }),
-      T(THREES, 6, { twins: 2 }),
+      T(TWOS, 4, { twins: 1, balloons: 1 }),
+      T(TWOS, 4, { twins: 1, sleepers: 1 }),
     ],
   },
 ];
@@ -629,40 +638,29 @@ export function levelInfo(n: number): { world: number; index: number } {
 }
 
 /**
- * The planned difficulty of each world, in bits: where it starts and where it
- * ends before the finale. Each new idea starts below the previous world's end.
+ * The planned difficulty of each world, in bits: where its everyday levels start and end, and its finale (11C:
+ * gentler, after the independent review and the careful player). The tests and the two players decide the rest.
  */
-// 9D: the first three worlds aim higher (old-versus-new comparison); the later three stay as they were.
-const PLAN: { lo: number; hi: number }[] = [
-  { lo: 5, hi: 8.5 },
-  { lo: 8, hi: 13 },
-  { lo: 7.5, hi: 13.5 },
-  { lo: 6.5, hi: 13.5 },
-  { lo: 7, hi: 14 },
-  { lo: 8, hi: 15 },
+const PLAN: { lo: number; hi: number; finale: number }[] = [
+  { lo: 4, hi: 6, finale: 6.6 },
+  { lo: 6.5, hi: 10, finale: 10.8 },
+  { lo: 5, hi: 10, finale: 10.8 },
+  { lo: 5, hi: 10.5, finale: 11.5 },
+  { lo: 5, hi: 10.5, finale: 11.5 },
+  { lo: 6.5, hi: 11.5, finale: 12.5 },
 ];
 /** Starlit Sky: a gentle wave that starts here, never a wall. */
-const ENDLESS_LO = 9;
+const ENDLESS_LO = 7.5;
 
-export type Role = 'teach' | 'normal' | 'big' | 'breather' | 'twist' | 'finale';
+export type Role = 'teach' | 'practice' | 'normal' | 'big' | 'breather' | 'twist' | 'finale';
 
-/**
- * What each campaign level is for. Every world: teach, develop (a big level about every 4th,
- * always followed by a breather), one twist about two-thirds in (followed by a breather), then the finale.
- */
+const ROLE: Record<string, Role> = { t: 'teach', p: 'practice', n: 'normal', b: 'breather', B: 'big', T: 'twist', F: 'finale' };
+
+/** What each campaign level is for, as written in its world's `roles` (Starlit Sky levels are all normal). */
 export function roleOf(n: number): Role {
   const { world, index } = levelInfo(n);
   if (world >= WORLDS.length) return 'normal';
-  const w = WORLDS[world];
-  const t = w.intro.length;
-  if (index < t) return 'teach';
-  if (index === w.length - 1) return 'finale';
-  if (index === w.twist) return 'twist';
-  const isBig = (i: number) =>
-    i >= t && i !== w.twist && i - 1 !== w.twist && i + 1 !== w.twist && i !== w.length - 1 && (i - t) % 4 === 3;
-  if (index - 1 === w.twist || isBig(index - 1)) return 'breather';
-  if (isBig(index)) return 'big';
-  return 'normal';
+  return ROLE[WORLDS[world].roles[index]] ?? 'normal';
 }
 
 /** The difficulty (in bits) each level aims for, from its world's plan and its role. */
@@ -674,14 +672,15 @@ export function targetScore(n: number): number {
     return ENDLESS_LO + drift + wave;
   }
   const w = WORLDS[world];
-  const { lo, hi } = PLAN[world];
+  const { lo, hi, finale } = PLAN[world];
   const q = Math.max(0, index - w.intro.length) / Math.max(1, w.length - w.intro.length - 1);
   const base = lo + (hi - lo) * q;
   const role = roleOf(n);
-  if (role === 'finale') return hi + 1.5;
-  if (role === 'big') return base + 1.5;
-  if (role === 'twist') return base + 1;
-  if (role === 'breather') return base - 2;
+  if (role === 'finale') return finale;
+  if (role === 'big') return base + 1;
+  if (role === 'twist') return base + 0.5;
+  if (role === 'practice') return base - 1;
+  if (role === 'breather') return base - 1.5;
   return base;
 }
 

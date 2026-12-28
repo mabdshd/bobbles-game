@@ -78,7 +78,7 @@ for (const w of WORLDS) {
 }
 
 console.log('\nBy role (average score · solved by feel · solved by the careful player):');
-for (const role of ['normal', 'big', 'breather', 'twist', 'finale']) {
+for (const role of ['practice', 'normal', 'big', 'breather', 'twist', 'finale']) {
   const rs = rows.filter((r) => r.role === role);
   console.log(`  ${role}: ${rs.length} levels · score ${avg(rs.map((r) => r.score)).toFixed(1)} · feel ${pct(avg(rs.map((r) => r.feel)))}% · careful ${pct(avg(rs.map((r) => r.careful)))}%`);
 }

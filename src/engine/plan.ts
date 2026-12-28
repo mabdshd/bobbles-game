@@ -1,36 +1,32 @@
 /*
- * Volume 1 (levels 1-100): how each campaign level is chosen.
+ * Volume 1 (levels 1-100): how each campaign level is chosen (11C).
  * Run "npm run levels" to rebuild src/levels.ts; the tests check that file is up to date.
  *
- * Rules (from the 6A report, real play, the 9D old-versus-new comparison and the research):
- * - Enough Bobbles: after the teaching levels, at least 4 to place (rest levels 3, level 10 five).
- *   The old levels felt richer mainly because they had more Bobbles, not because they were harder by feel.
- * - No free passes: the feel player (measure.ts) must not solve a level too easily for its role,
- *   a rest level must be a real rest (solved by feel 40% to 95% of the time),
- *   and in the first two groves no level may be a wall that trial-and-adjust never cracks.
- * - Tight, not loose: a cap on answers for every role.
- * - Each level aims at the difficulty its role needs (targetScore in engine.ts).
- * - Variety: never the same pattern twice in a row, no pattern overused, and the number of Bobbles moves.
- * - Twist levels: of the closest candidates, the one with the strongest catch
- *   (much harder to solve by trial-and-adjust than its size suggests).
+ * The aim: forgiving to finish, with mastery optional (the blossom). Rules, from the research, the independent review,
+ * the developer's own play and the two simulated players in measure.ts:
+ * - Every level is for something, as written in its world's roles: teach, practice, normal, breather, big, twist, finale.
+ * - Two players must both get on with it: the thinker (feel player, who reads the mobile well) and the beginner
+ *   (careful player, who only nudges and watches the tilt, before Old Moss would offer help). Each role has a floor.
+ * - No cliffs: the beginner's success may not fall more than 25 points from one level to the next (except into a big
+ *   level, twist or finale), and the score may not jump more than 1.5 bits (2.5 into a peak).
+ * - One new thing at a time: at most one more Bobble than the level before (a big level may add two), never more than
+ *   5, and each level's shapes come from a written list for its place in the grove.
+ * - More answers are allowed: many answers do not make a level dull.
+ * - Twists keep their idea, but are no longer chosen for being as hard as possible.
  */
 import {
-  CAMPAIGN, ONE, T, WAYS_CAP, WORLDS, collect, generate, levelInfo, roleOf, search, seeded, signature, targetScore, templatesFor,
+  CAMPAIGN, ONE, T, TWOS, WAYS_CAP, WIDE, WORLDS, collect, generate, levelInfo, roleOf, search, seeded, signature, targetScore,
   type Puzzle, type Role, type Template,
 } from './engine';
-import { feelOf, patternOf } from './measure';
+import { feelOf, patternOf, type Feel } from './measure';
 import { specialOf } from './specials';
 
 /** Most answers a level may have, by role. Teaching levels are hand-made. */
-export const CAPS: Record<Role, number> = { teach: WAYS_CAP, normal: 8, breather: 10, big: 6, twist: 6, finale: 4 };
+export const CAPS: Record<Role, number> = { teach: WAYS_CAP, practice: 30, normal: 24, breather: 40, big: 16, twist: 8, finale: 12 };
 
-/** The answer limit for one level. A named level may set its own; Dewdrop Meadow's everyday levels get 12 (five Bobbles on one branch need room). */
+/** The answer limit for one level. A named level sets its own. */
 export function capOf(n: number): number {
-  const role = roleOf(n);
-  const own = specialOf(n)?.limit;
-  if (own) return own;
-  if (levelInfo(n).world === 0 && (role === 'normal' || role === 'breather')) return 12;
-  return CAPS[role];
+  return specialOf(n)?.limit ?? CAPS[roleOf(n)];
 }
 
 /** The fewest Bobbles a level asks you to place (balloons and parcels count; sleepers do not). */
@@ -38,31 +34,83 @@ export function leastPieces(n: number): number {
   const { world, index } = levelInfo(n);
   const role = roleOf(n);
   if (role === 'teach') return 0;
-  if (role === 'breather') return 3;
-  // Level 10, Meadow's last everyday level, has 5. Five Bobbles on the long branch almost never have few answers,
-  // so levels 11 and 12 bring in the long branch instead, with 4 or 5.
+  if (world === 0 && index === 5) return 4;
   if (world === 0 && index === 9) return 5;
-  return 4;
+  return role === 'practice' || role === 'breather' ? 2 : 3;
 }
 
-/** How often the feel player may solve a level of this role: [lowest, highest]. */
-export function feelWindow(n: number): [number, number] {
-  const { world, index } = levelInfo(n);
+/**
+ * Groves whose new idea is read from the mobile's shape (little branches, twins). The beginner only nudges and never
+ * treats a little branch as one weight, which is exactly what these groves teach, so there it is expected to lean on
+ * Old Moss and the Guide more; the thinker's floor stays the same everywhere.
+ */
+const SHAPE_IDEA = new Set([1, 5]);
+
+/** The lowest share of tries each player must solve, by role. */
+export function gates(n: number): { beginner: number; thinker: number } {
+  const { world } = levelInfo(n);
   const role = roleOf(n);
-  const floor = world <= 1 ? 0.05 : 0;
-  if (role === 'teach') return [0, 1];
-  if (role === 'breather') return [0.4, 0.95];
-  if (role === 'big' || role === 'twist' || role === 'finale') return [floor, 0.5];
-  if (world === 0) return [0, index <= 4 ? 1 : 0.9];
-  return [floor, 0.75];
+  const shape = SHAPE_IDEA.has(world);
+  if (role === 'teach') return { beginner: 0, thinker: 0 };
+  if (role === 'practice' || role === 'breather') return { beginner: shape ? 0.15 : 0.4, thinker: 0.85 };
+  if (role === 'normal') return { beginner: shape ? 0.08 : world === 0 ? 0.2 : 0.15, thinker: world <= 1 ? 0.65 : 0.55 };
+  return { beginner: shape ? 0.03 : 0.1, thinker: 0.5 };
 }
 
-/** Extra shapes for the campaign only (Starlit keeps its own mix): five Bobbles on a short branch, one hook spare. */
-const EXTRA: Template[][] = [[T(ONE(3), 5)]];
+/** Kept for the report: the thinker's lowest share, up to 100%. */
+export function feelWindow(n: number): [number, number] {
+  return [gates(n).thinker, 1];
+}
 
 /** Roughly how often the feel player solves a level of this size (fitted to the 6A report). */
 export function expectedFeel(score: number): number {
   return Math.max(0, Math.min(1, 1.5 - 0.11 * score));
+}
+
+const MECHANIC: Partial<Template>[] = [{}, {}, { sleepers: 1 }, { balloons: 1 }, { wrapped: 1 }, { twins: 1 }];
+
+/**
+ * The shapes allowed at each place in each grove: the plan for Dewdrop Meadow and Willow Boughs, then one pattern for
+ * the rest. 11C.2: no level with two little branches (a wall at every size tried), big levels stay on one branch with
+ * one more Bobble, and a grove's first little branch comes in an everyday level with 3 Bobbles.
+ */
+function slotTemplates(world: number, index: number, role: Role): Template[] {
+  if (world === 0) {
+    if (role === 'practice' || role === 'breather') return index >= 10 ? [T(ONE(4), 3)] : [T(ONE(3), 3)];
+    if (role === 'big') return [T(ONE(3), 5)];
+    return [T(ONE(3), 4)];
+  }
+  if (world === 1) {
+    if (role === 'practice') return [T(TWOS, 3)];
+    if (role === 'breather') return index >= 7 ? [T(TWOS, 3), T(WIDE, 3)] : [T(TWOS, 3)];
+    if (index <= 5) return [T(TWOS, 4), T(TWOS, 3)];
+    if (index === 7) return [T(WIDE, 3)];
+    return [T(WIDE, 4), T(WIDE, 3), T(TWOS, 4)];
+  }
+  const m = MECHANIC[world] ?? {};
+  const twins = world === 5;
+  if (role === 'practice') return twins ? [T(TWOS, 3, m), T(WIDE, 3, m)] : index === 2 ? [T(ONE(3), 2, m)] : [T(ONE(3), 2, m), T(ONE(3), 3, m)];
+  if (role === 'breather') return twins ? [T(TWOS, 3, m), T(WIDE, 3, m)] : [T(ONE(3), 2, m), T(ONE(3), 3, m), T(ONE(4), 3, m)];
+  if (role === 'big') return twins ? [T(WIDE, 4, m), T(TWOS, 4, m)] : [T(ONE(4), 4, m), T(TWOS, 3, m)];
+  // Everyday levels: the grove's idea on familiar branches. After the twist, one earlier idea may join in.
+  const base = twins ? [T(TWOS, 3, m), T(WIDE, 3, m), T(WIDE, 4, m)] : [T(ONE(3), 3, m), T(ONE(4), 3, m), T(TWOS, 3, m), T(TWOS, 4, m)];
+  if (index <= WORLDS[world].twist) return base;
+  const extra: Template[] =
+    world === 3
+      ? [T(TWOS, 3, { balloons: 1, sleepers: 1 })]
+      : world === 4
+        ? [T(TWOS, 3, { wrapped: 1, balloons: 1 })]
+        : world === 5
+          ? [T(WIDE, 4, { twins: 1, balloons: 1 }), T(TWOS, 4, { twins: 1, sleepers: 1 })]
+          : [T(WIDE, 4, m)];
+  return [...base, ...extra];
+}
+
+/** Plenty of never-seen candidates from some shapes (a few rounds each, no repeats). */
+function gather(ts: Template[], rand: () => number, used: Set<string>): Puzzle[] {
+  const seen = new Map<string, Puzzle>();
+  for (const t of ts) for (let round = 0; round < 3; round++) for (const p of collect(t, rand, used)) seen.set(signature(p), p);
+  return [...seen.values()];
 }
 
 export interface Campaign {
@@ -71,150 +119,101 @@ export interface Campaign {
   notes: string[];
 }
 
-type Checked = { p: Puzzle; c: number; f: number };
+const pct = (x: number) => Math.round(x * 100);
+const prevRoleIsBreather = (n: number) => roleOf(n - 1) === 'breather';
 
-function choose(n: number, done: Puzzle[], used: Set<string>, notes: string[]): Puzzle {
+function choose(n: number, done: Puzzle[], beginner: number[], used: Set<string>, notes: string[]): { p: Puzzle; b: number } {
   const { world, index } = levelInfo(n);
-  const w = WORLDS[world];
   const role = roleOf(n);
   const rand = seeded(n * 7919 + 101);
   const target = targetScore(n);
-  const first = n - index;
-  const patterns = done.slice(first - 1).map(patternOf);
-  const prev = done.length ? patternOf(done[done.length - 1]) : '';
-  const recent = done.slice(-3).map((p) => p.score);
-  const least = leastPieces(n);
-  const [lo, hi] = feelWindow(n);
-  const outside = (f: number) => Math.max(0, lo - f, f - hi);
+  const prev = done[done.length - 1];
+  // A breather is a dip: the climb is measured from the level before it.
+  const ref = prevRoleIsBreather(n) && done.length > 1 ? done[done.length - 2] : prev;
+  const prevRole = roleOf(n - 1);
+  const prevPattern = patternOf(prev);
+  const patterns = done.slice(n - index - 1).map(patternOf);
+  const g = gates(n);
+  const peak = role === 'big' || role === 'twist' || role === 'finale';
+  const need = peak ? g.beginner : Math.max(g.beginner, Math.min(beginner[beginner.length - 1] - 0.25, 0.5));
+  const cap = capOf(n);
+  const most = Math.min(5, prev.pieces.length + (role === 'big' ? 2 : 1));
 
-  // Variety in the number of Bobbles: not three levels in a row with the same count,
-  // and no count in more than about 40% of this world's playable levels.
-  const counts = done.slice(first - 1 + w.intro.length).map((p) => p.pieces.length);
-  const lastTwo = done.slice(-2).map((p) => p.pieces.length);
-  const share = Math.ceil(0.4 * (w.length - w.intro.length));
-  const variety = (p: Puzzle) => {
-    const k = p.pieces.length;
-    const run = lastTwo.length === 2 && lastTwo[0] === k && lastTwo[1] === k ? 2 : 0;
-    return run + 1.5 * Math.max(0, counts.filter((c) => c === k).length + 1 - share);
-  };
-
-  // A named level: search for puzzles that carry its idea in every solution, then pick the best fit.
+  let pool: Puzzle[] = [];
   const special = specialOf(n);
   if (special?.templates && special.holds) {
     const holds = special.holds;
-    const limit = capOf(n);
-    const found: Puzzle[] = [];
-    for (const t of special.templates) found.push(...search(t, rand, (p, sols) => sols.length <= limit && holds(p, sols), used, 10));
-    const roomy = found.filter((p) => p.pieces.length >= least);
-    const list = roomy.length ? roomy : found;
-    if (list.length) {
-      const fit = (p: Puzzle) =>
-        Math.abs(p.score - target) + (patterns.includes(patternOf(p)) ? 1.5 : 0) + (patternOf(p) === prev ? 2.5 : 0) + variety(p);
-      list.sort((a, b) => fit(a) - fit(b));
-      // Of the closest candidates, the one that resists trial-and-adjust most, inside this role's feel window if possible.
-      let best = list[0];
-      let bestV = Infinity;
-      for (const p of list.slice(0, 6)) {
-        const f = feelOf(p, 60, n).feel;
-        const v = 0.5 * fit(p) + 3 * (f - expectedFeel(p.score)) + 20 * outside(f);
-        if (v < bestV) {
-          bestV = v;
-          best = p;
-        }
-      }
-      return best;
-    }
-    notes.push(`level ${n} "${special.name}": no puzzle with this idea was found, so an ordinary ${role} level was used`);
+    for (const t of special.templates) pool.push(...search(t, rand, (p, sols) => sols.length <= cap && holds(p, sols), used, 10));
+    if (!pool.length) notes.push(`level ${n} "${special.name}": no puzzle with this idea was found, so an ordinary ${role} level was used`);
   }
-
-  // Candidates: this point's shapes with enough Bobbles; all of the world's shapes when that is too narrow.
-  const size = (t: Template) => t.plain + t.balloons;
-  const all = [...w.templates, ...(EXTRA[world] ?? [])].filter((t) => size(t) >= least);
-  const near = templatesFor(world, index, role === 'breather').filter((t) => size(t) >= least);
-  const pool: Puzzle[] = [];
-  for (const t of near.length >= 2 ? near : all) pool.push(...collect(t, rand, used));
-  let cap = capOf(n);
-  const fitting = () => pool.filter((p) => p.ways <= cap && p.pieces.length >= least);
-  let fits = fitting();
-  // Too few within the limit, or only repeats of the last pattern: look at all of this world's shapes too.
-  if (fits.length < 4 || fits.every((p) => patternOf(p) === prev)) {
-    for (const t of all) pool.push(...collect(t, rand, used));
-    fits = fitting();
+  if (!pool.length) pool = gather(slotTemplates(world, index, role), rand, used);
+  let fits = pool.filter((p) => p.ways <= cap && p.pieces.length <= most);
+  if (!fits.length) {
+    fits = pool.filter((p) => p.pieces.length <= 5);
+    notes.push(`level ${n} (${role}): nothing within its answer limit and Bobble step, so those were relaxed`);
   }
-  while (!fits.length && cap < WAYS_CAP - 1) {
-    cap = Math.min(WAYS_CAP - 1, cap * 2);
-    fits = fitting();
-    notes.push(`level ${n} (${role}): no candidate within the answer limit, allowed up to ${cap}`);
-  }
+  if (!fits.length) fits = pool;
   if (!fits.length) {
     notes.push(`level ${n} (${role}): no candidates at all, used a fallback`);
-    for (const t of w.templates) {
-      const p = generate(t, rand, 0.5, used);
-      if (p) return p;
+    for (const t of WORLDS[world].templates) {
+      const p = generate(t, rand, 0.2, used);
+      if (p) return { p, b: feelOf(p, 60, n).careful };
     }
-    return w.intro[w.intro.length - 1];
+    const p = WORLDS[world].intro[WORLDS[world].intro.length - 1];
+    return { p, b: feelOf(p, 60, n).careful };
   }
 
   const cost = (p: Puzzle) => {
-    const same = patterns.filter((x) => x === patternOf(p)).length;
+    const rise = p.score - ref.score;
+    const repeat = patternOf(p) === prevPattern && !(role === 'practice' && (prevRole === 'practice' || prevRole === 'teach'));
     return (
       Math.abs(p.score - target) +
-      // A repeat of the last pattern is allowed only when the alternative is a big jump in difficulty.
-      (patternOf(p) === prev ? 2.5 : 0) +
-      1.5 * Math.max(0, same - 2) +
-      (role === 'finale' ? 0.8 * same : 0) +
-      0.9 * recent.filter((x) => x === p.score).length +
-      variety(p)
+      (repeat ? 2.5 : 0) +
+      1.2 * Math.max(0, patterns.filter((x) => x === patternOf(p)).length - 2) +
+      3 * Math.max(0, rise - (peak ? 2.5 : 1.5))
     );
   };
   fits.sort((a, b) => cost(a) - cost(b));
 
-  // The feel player tries the closest candidates, best first, until one suits this role.
-  const checked: Checked[] = [];
-  const check = (p: Puzzle): Checked => {
-    const x = { p, c: cost(p), f: feelOf(p, 60, n).feel };
-    checked.push(x);
-    return x;
+  // Both players try the closest candidates, best first, until one suits this place.
+  const miss = (f: Feel) => 2 * Math.max(0, need - f.careful) + Math.max(0, g.thinker - f.feel);
+  const checked: { p: Puzzle; f: Feel; m: number }[] = [];
+  const tryOne = (p: Puzzle): boolean => {
+    const f = feelOf(p, 60, n);
+    const m = miss(f);
+    checked.push({ p, f, m });
+    return m === 0;
   };
-  if (role !== 'twist') {
-    for (const p of fits.slice(0, 24)) if (outside(check(p).f) === 0) return p;
-    // Still nothing: look further, only on the side the window lies (harder if most were too easy, easier if too hard).
-    const tooEasy = checked.filter((x) => x.f > hi).length * 2 >= checked.length;
-    for (const p of fits.slice(24).filter((q) => (tooEasy ? q.score > target : q.score < target)).slice(0, 16)) {
-      if (outside(check(p).f) === 0) return p;
-    }
-    checked.sort((a, b) => outside(a.f) - outside(b.f) || a.c - b.c);
-    notes.push(`level ${n} (${role}): nothing solved by feel ${Math.round(lo * 100)}-${Math.round(hi * 100)}% of the time, used the closest (${Math.round(checked[0].f * 100)}%)`);
-    return checked[0].p;
-  }
-  for (const p of fits.slice(0, 24)) {
-    check(p);
-    if (checked.filter((x) => outside(x.f) === 0).length >= 8) break;
-  }
-  const inside = checked.filter((x) => outside(x.f) === 0);
-  const options = inside.length ? inside : checked;
-  let best = options[0];
-  let bestV = Infinity;
-  for (const x of options.slice(0, 8)) {
-    const v = 0.5 * x.c + 3 * (x.f - expectedFeel(x.p.score));
-    if (v < bestV) {
-      bestV = v;
-      best = x;
-    }
-  }
-  return best.p;
+  for (const p of fits.slice(0, 30)) if (tryOne(p)) return { p, b: checked[checked.length - 1].f.careful };
+  // Still nothing: try the gentlest of the rest.
+  for (const p of fits.slice(30).sort((a, b) => a.score - b.score).slice(0, 20)) if (tryOne(p)) return { p, b: checked[checked.length - 1].f.careful };
+  checked.sort((a, b) => a.m - b.m || cost(a.p) - cost(b.p));
+  const best = checked[0];
+  notes.push(
+    `level ${n} (${role}): nothing reached beginner ${pct(need)}% and thinker ${pct(g.thinker)}%, used the closest (beginner ${pct(best.f.careful)}%, thinker ${pct(best.f.feel)}%)`,
+  );
+  return { p: best.p, b: best.f.careful };
 }
 
 /** All Volume 1 levels, in order, never repeating a puzzle. */
 export function buildCampaign(): Campaign {
   const used = new Set<string>();
   const levels: Puzzle[] = [];
+  const beginner: number[] = [];
   const notes: string[] = [];
   for (let n = 1; n <= CAMPAIGN; n++) {
     const { world, index } = levelInfo(n);
-    const p = roleOf(n) === 'teach' ? WORLDS[world].intro[index] : choose(n, levels, used, notes);
+    let p: Puzzle;
+    let b: number;
+    if (roleOf(n) === 'teach') {
+      p = WORLDS[world].intro[index];
+      b = feelOf(p, 60, n).careful;
+    } else {
+      ({ p, b } = choose(n, levels, beginner, used, notes));
+    }
     used.add(signature(p));
     levels.push(p);
+    beginner.push(b);
   }
   return { levels, notes };
 }

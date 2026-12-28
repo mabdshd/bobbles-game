@@ -33,7 +33,7 @@ describe('saving', () => {
 
   it('a damaged save keeps the good records, with clean level numbers', () => {
     put('bobbles.save', {
-      version: 2,
+      version: 3,
       reached: 2,
       seen: ['story3', 7],
       levels: { '01': { leaves: 3, bestMoves: 2 }, 2: { leaves: 2, bestMoves: -4 }, x: { leaves: 1 }, 9: { leaves: 7 } },
@@ -49,7 +49,7 @@ describe('saving', () => {
 
   it('Starlit Sky levels are counted separately from the campaign', () => {
     put('bobbles.save', {
-      version: 2,
+      version: 3,
       reached: 101,
       seen: [],
       levels: { 100: { leaves: 2, bestMoves: 5 }, 10001: { leaves: 3, bestMoves: 4 }, 10002: { leaves: 2, bestMoves: 6 } },

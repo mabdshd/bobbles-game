@@ -51,8 +51,8 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-/** 2: the Volume 1 levels (0.10). A save from an older version starts fresh, because those levels no longer exist. */
-const SAVE_VERSION = 2;
+/** 3: the 11C levels (0.31). A save from an older version starts fresh, because those levels no longer exist. */
+const SAVE_VERSION = 3;
 const BACKUP_KEY = 'bobbles.save.backup';
 
 /** A whole number of 0 or more. */
