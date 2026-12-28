@@ -594,7 +594,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.29.0 play notes\n' +
+      'Bobbles 0.30.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -961,7 +961,7 @@ export function App() {
             <div className="about-foot">
               <Wordmark size={26} />
               <p className="version" onClick={tapVersion}>
-                Version 0.29.0 · Made by Abdullah Shahid
+                Version 0.30.0 · Made by Abdullah Shahid
               </p>
             </div>
           </div>

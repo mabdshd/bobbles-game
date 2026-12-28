@@ -1787,3 +1787,6 @@ button.danger { background: #A3372E; border-color: #A3372E; color: #FFF8F0; }
 @keyframes g-sway-gust { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(5deg); } }
 .still .story-maple, .still .story-maple-art, .still .story-band, .still .story-line { animation: none; }
 @media (prefers-reduced-motion: reduce) { .story-maple, .story-maple-art, .story-band, .story-line { animation: none; } }
+
+/* ===== Batch 10J: Settings icons keep their colour, without the squares ===== */
+.set-icon { width: 24px; height: 24px; padding: 0; margin-right: 16px; background: none !important; }
