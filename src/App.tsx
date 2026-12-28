@@ -82,7 +82,7 @@ function Leaves({ count, size = 36, pop = false }: { count: number; size?: numbe
   );
 }
 
-const PRIVACY_URL = 'https://bobblesgame.com/privacy';
+const PRIVACY_URL = 'https://bobbles.pages.dev/privacy';
 
 type IconName = 'sound' | 'wind' | 'vibrate' | 'calm' | 'count' | 'help' | 'story' | 'feedback' | 'reset' | 'privacy' | 'credits' | 'tool' | 'hand' | 'undo' | 'hint' | 'guide';
 const ICONS: Record<IconName, string> = {
