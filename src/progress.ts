@@ -30,6 +30,7 @@ const SETTINGS_KEY = 'bobbles.settings';
 const LOG_KEY = 'bobbles.log';
 const UNFINISHED_KEY = 'bobbles.unfinished';
 const DECLINES_KEY = 'bobbles.guide.declined';
+const TRY_KEY = 'bobbles.try';
 
 export const DEFAULT_SETTINGS: Settings = { sound: true, vibration: true, reduceMotion: false, showMoves: false, ambience: true, guide: false };
 
@@ -230,6 +231,10 @@ export interface LogEntry {
   guide?: boolean;
   /** Old Moss's Guide offer on this level: shown, accepted or declined ('' or missing if it never came). */
   offer?: string;
+  /** How this try ended (11D): solved, restart, left, open (the app was closed mid-try), or app (the game was opened). Missing = solved. */
+  event?: string;
+  /** Free hints: Old Moss pointed at a Bobble (11D). */
+  points?: number;
   at: string;
 }
 
@@ -237,17 +242,40 @@ export function addLog(e: LogEntry): void {
   const list = readJson(LOG_KEY);
   const entries = Array.isArray(list) ? (list as LogEntry[]) : [];
   entries.push(e);
-  writeJson(LOG_KEY, entries.slice(-1000));
+  writeJson(LOG_KEY, entries.slice(-3000));
 }
 
-/** The tester log as simple comma-separated text. */
+/** The try in progress, kept aside when the app is put away (11D), so a try that ends with the app closed still shows. */
+export function storeOpenTry(e: LogEntry | null): void {
+  if (e) {
+    writeJson(TRY_KEY, e);
+    return;
+  }
+  try {
+    localStorage.removeItem(TRY_KEY);
+    mirror(TRY_KEY, null);
+  } catch {
+    // ignore
+  }
+}
+
+/** At launch: a try left open last time (the app was closed mid-level) goes into the log as "open". */
+export function settleOpenTry(): void {
+  const v = readJson(TRY_KEY);
+  if (v && typeof v === 'object') addLog({ ...(v as LogEntry), event: 'open' });
+  storeOpenTry(null);
+}
+
+/** The tester log as simple comma-separated text. A try still open right now comes last, as "open". */
 export function logText(): string {
   const list = readJson(LOG_KEY);
   const entries = Array.isArray(list) ? (list as LogEntry[]) : [];
-  const rows = entries.map((e) =>
-    [e.level, e.seconds, e.moves, e.hints, e.leaves, e.guide === undefined ? '' : e.guide ? 1 : 0, e.offer ?? '', e.at].join(','),
+  const open = readJson(TRY_KEY);
+  const all = open && typeof open === 'object' ? [...entries, { ...(open as LogEntry), event: 'open' }] : entries;
+  const rows = all.map((e) =>
+    [e.level, e.seconds, e.moves, e.hints, e.leaves, e.guide === undefined ? '' : e.guide ? 1 : 0, e.offer ?? '', e.at, e.event ?? 'solved', e.points ?? ''].join(','),
   );
-  return ['level,seconds,moves,hints,leaves,guide,offer,at', ...rows].join('\n');
+  return ['level,seconds,moves,hints,leaves,guide,offer,at,event,points', ...rows].join('\n');
 }
 
 export function resetAll(): void {
@@ -260,6 +288,8 @@ export function resetAll(): void {
     mirror(LOG_KEY, null);
     localStorage.removeItem(DECLINES_KEY);
     mirror(DECLINES_KEY, null);
+    localStorage.removeItem(TRY_KEY);
+    mirror(TRY_KEY, null);
     localStorage.removeItem(UNFINISHED_KEY);
     mirror(UNFINISHED_KEY, null);
   } catch {

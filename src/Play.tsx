@@ -25,6 +25,21 @@ export interface Solve {
   guide: boolean;
   /** What happened to Old Moss's Guide offer on this level ('' if it never came). */
   offer: OfferResult;
+  /** Free hints: Old Moss pointed at a Bobble (11D). */
+  points: number;
+}
+
+/** A try that ended without a solve, for the tester log (11D). "open": the app was put away mid-try. */
+export interface TryEnd {
+  level: number;
+  event: 'restart' | 'left' | 'open';
+  /** Seconds with the game on screen (time away does not count). */
+  seconds: number;
+  moves: number;
+  hints: number;
+  points: number;
+  guide: boolean;
+  offer: OfferResult;
 }
 
 /** One Undo step. A Restart also remembers the moves and hints, so undoing it puts everything back. */
@@ -67,6 +82,8 @@ interface Props {
   finale?: boolean;
   /** The level sign, or null when it should not show (Play again, or while a grove's intro is open). */
   sign?: Sign | null;
+  /** Tester log (11D): a try ended without a solve. */
+  onTry?: (t: TryEnd) => void;
 }
 
 const MAX_ANGLE = 0.28;
@@ -118,7 +135,7 @@ function tiltOf(t: number): number {
   return Math.sign(t) * Math.max(MIN_ANGLE, MAX_ANGLE * Math.tanh(Math.abs(t) / SOFT));
 }
 
-export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress, declines, onGuideOffer, finale = false, sign = null }: Props) {
+export function Play({ puzzle, level, world, settings, onSolved, onSettled, onToggleGuide, resume, onProgress, declines, onGuideOffer, finale = false, sign = null, onTry }: Props) {
   // Continue where the player left off, but only if the saved arrangement really fits this level.
   const resumed = resume && validArrangement(puzzle, resume.arr) && !isSolved(puzzle, resume.arr) ? resume : null;
   const [arr, setArr] = useState<Arrangement>(() => (resumed ? resumed.arr : emptyArrangement(puzzle)));
@@ -147,6 +164,17 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
   const wasLevel = useRef<boolean[]>(puzzle.beams.map(() => false));
   const reported = useRef(false);
   const started = useRef(performance.now());
+  // Tester log (11D): time with the game on screen, free hints, and the latest numbers for a try that ends early.
+  const activeMs = useRef(0);
+  const since = useRef<number | null>(typeof document !== 'undefined' && document.hidden ? null : performance.now());
+  const points = useRef(0);
+  const live = useRef({ moves, hints });
+  live.current = { moves, hints };
+  const onTryRef = useRef(onTry);
+  onTryRef.current = onTry;
+  const activeSeconds = () => Math.round((activeMs.current + (since.current === null ? 0 : performance.now() - since.current)) / 1000);
+  const tell = (event: TryEnd['event']) =>
+    onTryRef.current?.({ level, event, seconds: activeSeconds(), moves: live.current.moves, hints: live.current.hints, points: points.current, guide: usedGuide.current, offer: offerResult.current });
   const timer = useRef<number | undefined>(undefined);
   const press = useRef<{ item: number | null; start: Pt; moved: boolean } | null>(null);
   /** The newest finger position while dragging, drawn on the next screen frame. */
@@ -183,6 +211,23 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     },
     [],
   );
+
+  // Tester log (11D): the clock pauses while the app is away; putting the app away keeps the try aside as "open";
+  // leaving the level without solving it ends the try as "left" (a glance under 2 seconds is not a try).
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) {
+        if (since.current !== null) activeMs.current += performance.now() - since.current;
+        since.current = null;
+        if (!reported.current) tell('open');
+      } else if (since.current === null) since.current = performance.now();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      if (!reported.current && activeSeconds() >= 2) tell('left');
+    };
+  }, []);
 
   // Stutter meter: the first second of a level is labelled "open".
   useEffect(() => {
@@ -313,10 +358,11 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
           moves,
           hints,
           helped: hints > 0,
-          seconds: Math.round((performance.now() - started.current) / 1000),
+          seconds: activeSeconds(),
           arr,
           guide: usedGuide.current || nudge,
           offer: offerResult.current,
+          points: points.current,
         };
         // Save straight away, so leaving during the celebration never loses the solve.
         onSolved(payload);
@@ -562,6 +608,7 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     setSelected(null);
     setHinted(null);
     setPointed(h.item);
+    points.current += 1;
   };
 
   /** Hint, step 2: show its hook and hang it there. This one counts as a hint. */
@@ -603,7 +650,10 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
 
   /** Restart is a completely fresh try: moves and hints start again from zero. Undo can bring it all back. */
   const startOver = () => {
-    if (arr.some((h) => h) || moves > 0 || hints > 0) setPast((p) => [...p, { arr, moves, hints }]);
+    if (arr.some((h) => h) || moves > 0 || hints > 0) {
+      setPast((p) => [...p, { arr, moves, hints }]);
+      tell('restart');
+    }
     setArr(emptyArrangement(puzzle));
     setMoves(0);
     setHints(0);
@@ -612,6 +662,9 @@ export function Play({ puzzle, level, world, settings, onSolved, onSettled, onTo
     setPointed(null);
     started.current = performance.now();
     usedGuide.current = nudge;
+    activeMs.current = 0;
+    since.current = document.hidden ? null : performance.now();
+    points.current = 0;
   };
 
   // The celebration's petals fly on the GPU above the stage, from where the top branch was at the moment of solving.

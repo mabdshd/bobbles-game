@@ -11,10 +11,10 @@ import { Wordmark } from './Wordmark';
 import { Opening } from './Opening';
 import { LOOKS } from './characters';
 import { Story } from './Story';
-import { Play, type Sign, type Solve } from './Play';
+import { Play, type Sign, type Solve, type TryEnd } from './Play';
 import {
   addLog, finishedAll, goldenMoves, leavesFor, loadDeclines, loadSave, loadSettings, loadUnfinished, logText, nextTitle, resetAll, storeDeclines, storeSave,
-  FINAL_TITLE, storeSettings, storeUnfinished, titleFor, totalLeaves, type LevelRecord, type Save, type Settings, type Unfinished,
+  FINAL_TITLE, settleOpenTry, storeOpenTry, storeSettings, storeUnfinished, titleFor, totalLeaves, type LevelRecord, type Save, type Settings, type Unfinished,
 } from './progress';
 import { reward, setAmbience, setMuted } from './sound';
 import { TESTING, barsFor, mirror, shareText } from './native';
@@ -285,6 +285,14 @@ export function App() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
+  // Tester log (11D): a try left open when the app was closed is written down, then a row for this opening of the game,
+  // so the log shows who comes back on later days.
+  useEffect(() => {
+    if (!TESTING) return;
+    settleOpenTry();
+    addLog({ level: save.reached, seconds: 0, moves: 0, hints: 0, leaves: 0, event: 'app', at: new Date().toISOString() });
+  }, []);
+
   // Tester tool: the stutter meter runs only while tester tools are on, and notes what the player was doing.
   useEffect(() => {
     if (tester) startPerf();
@@ -546,7 +554,10 @@ export function App() {
     pendingSave.current = null;
     window.clearTimeout(saveTimer.current);
     storeUnfinished(null);
-    addLog({ level, seconds: r.seconds, moves: r.moves, hints: r.hints, leaves: earned, guide: r.guide, offer: r.offer, at: new Date().toISOString() });
+    if (TESTING) {
+      storeOpenTry(null);
+      addLog({ level, seconds: r.seconds, moves: r.moves, hints: r.hints, points: r.points, leaves: earned, guide: r.guide, offer: r.offer, event: 'solved', at: new Date().toISOString() });
+    }
     if (after !== before) setCheer(after);
     setResult({
       leaves: earned,
@@ -562,6 +573,18 @@ export function App() {
       gain: Math.max(0, earned - (prev?.leaves ?? 0)),
       shown: false,
     });
+  };
+
+  // Tester log (11D), tester builds only: one row per try, however it ends.
+  const tryEnded = (t: TryEnd) => {
+    if (!TESTING) return;
+    const { event, ...rest } = t;
+    const e = { ...rest, leaves: 0, event, at: new Date().toISOString() };
+    if (event === 'open') storeOpenTry(e);
+    else {
+      storeOpenTry(null);
+      addLog(e);
+    }
   };
 
   const toggle = (key: keyof Settings) => setSettings((s) => ({ ...s, [key]: !s[key] }));
@@ -594,7 +617,7 @@ export function App() {
   // Testers send their play notes by WhatsApp, email or any app they choose. Nothing is ever sent automatically.
   const sendNotes = async () => {
     const text =
-      'Bobbles 0.30.0 play notes\n' +
+      'Bobbles 0.31.0 play notes\n' +
       'Write what you enjoyed, or anything confusing, here:\n\n\n' +
       'Reached level ' + save.reached + ' · ' + leaves + ' leaves · Guide ' + (settings.guide ? 'on' : 'off') + ' · screen ' + window.innerWidth + 'x' + window.innerHeight + '\n\n' +
       logText() +
@@ -802,7 +825,7 @@ export function App() {
             </div>
             {pill}
           </header>
-          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} finale={special?.kind === 'finale'} sign={round === 0 && !showIntro && special ? sign : null} />
+          <Play key={`${level}-${round}`} puzzle={puzzle} level={level} world={info.world} settings={settings} onSolved={solvedNow} onSettled={() => setResult((r) => (r ? { ...r, shown: true } : r))} onToggleGuide={() => toggle('guide')} resume={unfinished && unfinished.level === level ? unfinished : null} onProgress={keepProgress} declines={declines} onGuideOffer={guideOffer} onTry={tryEnded} finale={special?.kind === 'finale'} sign={round === 0 && !showIntro && special ? sign : null} />
         </>
       )}
 
@@ -961,7 +984,7 @@ export function App() {
             <div className="about-foot">
               <Wordmark size={26} />
               <p className="version" onClick={tapVersion}>
-                Version 0.30.0 · Made by Abdullah Shahid
+                Version 0.31.0 · Made by Abdullah Shahid
               </p>
             </div>
           </div>
