@@ -134,7 +134,9 @@ function lean(t: number): number {
  * picks without seeing the result. Then it watches the most tilted branch and tries a sensible fix: a Bobble on the low
  * side moves in or across, or one on the high side moves out; sometimes it just tries something. Every try costs a
  * move. A try that looks worse is usually undone (the move still counted). It is solved only before Old Moss would
- * offer help. It never knows a parcel's weight: it only sees how the branch tilts.
+ * offer help. It never knows a parcel's weight: it only sees how the branch tilts. 11C.5: it knows what levels 45
+ * and 46 teach, that a balloon lifts the side it hangs on: it hangs balloons last, on the side that is down, and moves
+ * them the right way. With no balloon, it plays exactly as before.
  */
 export function playCareful(p: Puzzle, rand: () => number): Try {
   const free = freeHooks(p);
@@ -149,7 +151,7 @@ export function playCareful(p: Puzzle, rand: () => number): Try {
   let arr: Arrangement = p.pieces.map(() => null);
   let moves = 0;
   const order = p.pieces
-    .map((x, i) => ({ i, w: (x.kind === 'wrapped' ? PARCEL_LOOK : x.weight) + rand() * 0.5 }))
+    .map((x, i) => ({ i, w: (x.kind === 'balloon' ? -1 : x.kind === 'wrapped' ? PARCEL_LOOK : x.weight) + rand() * 0.5 }))
     .sort((a, b) => b.w - a.w)
     .map((x) => x.i);
   for (const item of order) {
@@ -157,7 +159,9 @@ export function playCareful(p: Puzzle, rand: () => number): Try {
     if (!open.length) return { solved: false, moves };
     const t = forces(p, arr).torque;
     const b = pick([...new Set(open.map((h) => h.beam))]);
-    const side = lean(t[b]) === 0 ? (rand() < 0.5 ? -1 : 1) : -lean(t[b]);
+    // A Bobble goes on the side that is up; a balloon lifts the side that is down.
+    const up = lean(t[b]) === 0 ? (rand() < 0.5 ? -1 : 1) : -lean(t[b]);
+    const side = p.pieces[item].kind === 'balloon' ? -up : up;
     const onSide = open.filter((h) => h.beam === b && h.side === side);
     const onBeam = open.filter((h) => h.beam === b);
     arr = moveTo(arr, item, pick(onSide.length ? onSide : onBeam));
@@ -178,18 +182,22 @@ export function playCareful(p: Puzzle, rand: () => number): Try {
     let next: Arrangement = arr;
     if (b >= 0 && rand() >= 0.25) {
       const s = lean(f.torque[b]);
-      const low = arr.flatMap((h, i) => (h && h.beam === b && h.side === s ? [i] : []));
-      const high = arr.flatMap((h, i) => (h && h.beam === b && h.side === -s ? [i] : []));
+      // Which way each piece pushes its branch: a Bobble pushes its side down, a balloon pushes its side up.
+      const push = (h: Hook, i: number) => h.side * (p.pieces[i].kind === 'balloon' ? -1 : 1);
+      const low = arr.flatMap((h, i) => (h && h.beam === b && push(h, i) === s ? [i] : []));
+      const high = arr.flatMap((h, i) => (h && h.beam === b && push(h, i) === -s ? [i] : []));
       const onBeam = free.filter((h) => h.beam === b);
       if (low.length && (rand() < 0.7 || !high.length)) {
+        // It makes the low side lower: move it in, or across.
         const item = pick(low);
-        const d = (arr[item] as Hook).dist;
-        const options = onBeam.filter((h) => (h.side === s && h.dist < d) || h.side === -s);
+        const { dist: d, side: own } = arr[item] as Hook;
+        const options = onBeam.filter((h) => (h.side === own && h.dist < d) || h.side !== own);
         if (options.length) next = moveTo(arr, item, pick(options));
       } else if (high.length) {
+        // It already helps: move it further out.
         const item = pick(high);
-        const d = (arr[item] as Hook).dist;
-        const options = onBeam.filter((h) => h.side === -s && h.dist > d);
+        const { dist: d, side: own } = arr[item] as Hook;
+        const options = onBeam.filter((h) => h.side === own && h.dist > d);
         if (options.length) next = moveTo(arr, item, pick(options));
       }
     }

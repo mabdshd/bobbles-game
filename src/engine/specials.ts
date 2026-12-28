@@ -90,9 +90,9 @@ export const SPECIALS: Record<number, Special> = {
   44: {
     name: 'Lullaby',
     kind: 'finale',
-    idea: 'two sleepers to build around',
+    idea: 'two sleepers to build around, on one long branch',
     limit: 12,
-    templates: [T(ONE(4), 3, { sleepers: 2 }), T(TWOS, 3, { sleepers: 2 }), T(TWOS, 4, { sleepers: 2 })],
+    templates: [T(ONE(4), 3, { sleepers: 2 }), T(ONE(3), 3, { sleepers: 2 })],
     holds: (p) => p.sleepers.length === 2,
   },
   57: {
