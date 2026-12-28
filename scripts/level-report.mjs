@@ -1,9 +1,10 @@
 // Level report: measures every campaign level and changes nothing.
 // Run with: npm run report  → prints a summary and writes ~/Downloads/bobbles-level-report.csv
+// 11A: adds the careful player (plays more like a person) and checks a proposed new Dewdrop Meadow.
 import { writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { WORLDS, levelInfo, roleOf, targetScore } from '../src/engine/engine';
+import { WORLDS, levelInfo, roleOf, scoreOf, solutions, targetScore } from '../src/engine/engine';
 import { feelOf, patternOf, piecesOf, shapeOf } from '../src/engine/measure';
 import { capOf, expectedFeel, feelWindow, leastPieces } from '../src/engine/plan';
 import { specialOf } from '../src/engine/specials';
@@ -11,6 +12,8 @@ import { LEVELS } from '../src/levels';
 
 const pct = (x) => Math.round(x * 100);
 const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+/** The report checks with different random numbers from the level builder, so it is an independent check. */
+const CHECK_SEED = 50000;
 
 function ranks(xs) {
   const idx = xs.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]);
@@ -41,20 +44,20 @@ function spearman(a, b) {
 }
 
 const started = Date.now();
-console.log('Measuring every level (the feel player plays each one 80 times by feel and 80 times with Guide)…');
+console.log('Measuring every level (80 tries each: the feel player by feel and with Guide, and the careful player)…');
 const rows = LEVELS.map((p, i) => {
   const n = i + 1;
   const { world, index } = levelInfo(n);
   const role = roleOf(n);
-  const f = feelOf(p, 80, n);
-  // The builder judges with 60 tries; the same measure decides whether a level sits inside its window.
+  const f = feelOf(p, 80, n + CHECK_SEED);
+  // The builder judges with 60 tries and its own seed; the same measure decides whether a level sits inside its window.
   const f60 = role === 'teach' ? f.feel : feelOf(p, 60, n).feel;
   const verdict = role === 'teach' ? 'teaching level' : f.feel >= 0.85 ? 'no catch' : f.feel <= 0.35 ? 'needs insight' : 'some thinking';
   return { n, world: WORLDS[world].id, index: index + 1, role, shape: shapeOf(p), pieces: piecesOf(p), count: p.pieces.length, pattern: patternOf(p), ways: p.ways, score: p.score, target: Math.round(targetScore(n) * 10) / 10, ...f, f60, verdict };
 });
 
-const head = 'level,world,n_in_world,role,shape,bobbles,pattern,ways,score,target,feel_pct,guide_pct,clean_pct,avg_moves,verdict';
-const lines = rows.map((r) => [r.n, r.world, r.index, r.role, r.shape, r.pieces, r.pattern, r.ways, r.score, r.target, pct(r.feel), pct(r.guide), pct(r.clean), r.moves, r.verdict].join(','));
+const head = 'level,world,n_in_world,role,shape,bobbles,pattern,ways,score,target,feel_pct,guide_pct,careful_pct,careful_effort,clean_pct,avg_moves,verdict';
+const lines = rows.map((r) => [r.n, r.world, r.index, r.role, r.shape, r.pieces, r.pattern, r.ways, r.score, r.target, pct(r.feel), pct(r.guide), pct(r.careful), r.effort, pct(r.clean), r.moves, r.verdict].join(','));
 const out = join(homedir(), 'Downloads', 'bobbles-level-report.csv');
 writeFileSync(out, [head, ...lines].join('\n') + '\n');
 
@@ -69,15 +72,15 @@ for (const w of WORLDS) {
   const bob = new Map();
   for (const r of play) bob.set(r.count, (bob.get(r.count) ?? 0) + 1);
   const scores = rs.map((r) => r.score);
-  console.log(`${w.id} (${rs.length} levels): score ${Math.min(...scores)} to ${Math.max(...scores)} · by feel: ${tally('no catch')} no catch, ${tally('some thinking')} some thinking, ${tally('needs insight')} needs insight · avg by feel ${pct(avg(play.map((r) => r.feel)))}%`);
+  console.log(`${w.id} (${rs.length} levels): score ${Math.min(...scores)} to ${Math.max(...scores)} · by feel: ${tally('no catch')} no catch, ${tally('some thinking')} some thinking, ${tally('needs insight')} needs insight · avg by feel ${pct(avg(play.map((r) => r.feel)))}% · avg careful ${pct(avg(play.map((r) => r.careful)))}%`);
   console.log(`   ${counts.size} different patterns · most used: "${topPattern}" (${topCount} levels)`);
   console.log(`   Bobbles to place: ${[...bob.entries()].sort((a, b) => a[0] - b[0]).map(([k, c]) => `${k} x${c}`).join(', ')}`);
 }
 
-console.log('\nBy role (average score · average solved by feel):');
+console.log('\nBy role (average score · solved by feel · solved by the careful player):');
 for (const role of ['normal', 'big', 'breather', 'twist', 'finale']) {
   const rs = rows.filter((r) => r.role === role);
-  console.log(`  ${role}: ${rs.length} levels · score ${avg(rs.map((r) => r.score)).toFixed(1)} · by feel ${pct(avg(rs.map((r) => r.feel)))}%`);
+  console.log(`  ${role}: ${rs.length} levels · score ${avg(rs.map((r) => r.score)).toFixed(1)} · feel ${pct(avg(rs.map((r) => r.feel)))}% · careful ${pct(avg(rs.map((r) => r.careful)))}%`);
 }
 
 const play = rows.filter((r) => r.role !== 'teach');
@@ -95,17 +98,48 @@ const few = play.filter((r) => r.count < leastPieces(r.n)).map((r) => r.n);
 console.log(`Levels with too few Bobbles: ${few.length}${few.length ? ' → ' + few.join(' ') : ''}`);
 console.log('Twist levels (how much harder by feel than their size suggests):');
 for (const r of rows.filter((x) => x.role === 'twist')) {
-  console.log(`  level ${r.n}: solved by feel ${pct(r.feel)}%, about ${pct(expectedFeel(r.score))}% expected for its size → catch ${pct(expectedFeel(r.score) - r.feel)} points`);
+  console.log(`  level ${r.n}: solved by feel ${pct(r.feel)}%, about ${pct(expectedFeel(r.score))}% expected for its size → catch ${pct(expectedFeel(r.score) - r.feel)} points · careful ${pct(r.careful)}%`);
 }
 console.log('\nNamed levels:');
 for (const r of rows) {
   const s = specialOf(r.n);
-  if (s) console.log(`  ${r.n} "${s.name}" (${s.kind}): ${r.count} Bobbles, ${r.ways} answers, score ${r.score}, solved by feel ${pct(r.feel)}%`);
+  if (s) console.log(`  ${r.n} "${s.name}" (${s.kind}): ${r.count} Bobbles, ${r.ways} answers, score ${r.score}, feel ${pct(r.feel)}%, careful ${pct(r.careful)}%`);
 }
 console.log(`\nDoes the score predict the feel player? ${spearman(play.map((r) => r.score), play.map((r) => r.feel)).toFixed(2)}  (-1 = perfectly)`);
+console.log(`Does the score predict the careful player? ${spearman(play.map((r) => r.score), play.map((r) => r.careful)).toFixed(2)}`);
+console.log(`Do the feel and careful players agree? ${spearman(play.map((r) => r.feel), play.map((r) => r.careful)).toFixed(2)}  (1 = perfectly)`);
 const stuck = rows.filter((r) => r.guide < 0.2).map((r) => r.n);
 console.log(`Levels even the Guide player rarely solves (under 20%): ${stuck.length}${stuck.length ? ' → ' + stuck.join(' ') : ''}`);
-console.log('\nThe first 30 levels (level · role · Bobbles · answers · score · solved by feel):');
-for (const r of rows.slice(0, 30)) console.log(`  ${r.n} · ${r.role} · ${r.count} · ${r.ways} · ${r.score} · ${pct(r.feel)}%`);
+const hardCareful = play.filter((r) => r.careful < 0.35).map((r) => r.n);
+console.log(`Levels the careful player rarely solves before Old Moss's offer (under 35%): ${hardCareful.length}${hardCareful.length ? ' → ' + hardCareful.join(' ') : ''}`);
+const hidden = play.filter((r) => r.feel >= 0.8 && r.careful < 0.5).map((r) => `${r.n}(feel ${pct(r.feel)}%, careful ${pct(r.careful)}%)`);
+console.log(`Easy for the computer but maybe not for people (feel 80%+, careful under 50%): ${hidden.length}${hidden.length ? ' → ' + hidden.join(' ') : ''}`);
+
+console.log('\nThe first 30 levels (level · role · Bobbles · answers · score · feel · careful · careful moves):');
+for (const r of rows.slice(0, 30)) console.log(`  ${r.n} · ${r.role} · ${r.count} · ${r.ways} · ${r.score} · ${pct(r.feel)}% · ${pct(r.careful)}% · ${r.effort}`);
+
+// Calibration: the developer's own play of the current levels 1-6 (Guide off, except level 6).
+const MINE = [[1, 2], [2, 2], [3, 3], [4, 4], [5, 40], [6, 4]];
+console.log('\nYour own play beside the careful player (does the model find the same levels easy and hard?):');
+for (const [n, moves] of MINE) {
+  const r = rows[n - 1];
+  console.log(`  level ${n}: you ${moves} moves${n === 6 ? ' (Guide on)' : ''} · careful player solves ${pct(r.careful)}% before Old Moss's offer, ${r.effort} moves on average`);
+}
+
+// A proposed new Dewdrop Meadow (from the independent review), measured the same way, beside the current level.
+const PROPOSED = [
+  [2, [3, 3]], [2, [2, 4]], [2, [1, 2, 4]], [3, [1, 2, 4]], [3, [1, 3, 4]], [3, [1, 2, 3, 4]],
+  [3, [1, 2, 4, 6]], [3, [2, 3, 9]], [3, [1, 3, 6]], [3, [1, 2, 4, 6, 7]], [4, [1, 2, 4]], [4, [1, 4, 8, 9]],
+];
+console.log('\nProposed Dewdrop Meadow (level · weights · hooks · answers · score · feel · careful · careful moves | current level careful):');
+PROPOSED.forEach(([reach, ws], k) => {
+  const base = { beams: [{ reach }], pieces: ws.map((weight) => ({ kind: 'plain', weight })), sleepers: [], ways: 0, score: 0 };
+  const ways = solutions(base).length;
+  const p = { ...base, ways, score: scoreOf(base, ways) };
+  const f = feelOf(p, 200, k + 1 + CHECK_SEED);
+  const now = rows[k];
+  console.log(`  ${k + 1} · ${ws.join(' ')} · ${reach * 2} · ${ways} · ${p.score} · ${pct(f.feel)}% · ${pct(f.careful)}% · ${f.effort} | now ${pct(now.careful)}%`);
+});
+
 console.log(`\nFull table saved: ${out}`);
 console.log(`Took ${Math.round((Date.now() - started) / 1000)} seconds`);

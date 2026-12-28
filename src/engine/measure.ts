@@ -1,13 +1,17 @@
 /*
- * Level measures for designing the campaign. Used by scripts/level-report.mjs, not by the game.
+ * Level measures for designing the campaign. Used by scripts/level-report.mjs and the level builder, not by the game.
  *
- * The "feel player" plays like a person who watches the branches but never plans ahead:
- * it hangs the Bobbles one by one wherever things look most level, then keeps making
- * whichever single move looks best. When nothing looks better, it tries something at random.
- * It gets (2 x Bobbles) + 4 corrections: the point where Old Moss would offer help.
- *
- * "feel" sees only how far each branch tips (the game without Guide).
- * "guide" sees the exact numbers (the game with Guide on).
+ * Simulated players:
+ * - The "feel player" watches the branches but never plans ahead: it hangs the Bobbles one by one wherever things
+ *   look most level, then keeps making whichever single move looks best. It checks every possible move before each
+ *   one, which no person can do, so it finds some puzzles far easier than people do (level 5 of the 0.30 campaign).
+ *   It gets 3 x Bobbles + 4 moves in all. "feel" sees only how far each branch tips (the game without Guide);
+ *   "guide" sees the exact numbers (the game with Guide on).
+ * - The "careful player" (11B) plays the way a person can: it never previews a move (a branch only tilts after a
+ *   Bobble is let go), so every try costs a move, and it counts as solved only before Old Moss would offer help
+ *   (2 x Bobbles + 4 moves, as in guide.ts).
+ * A low score from any player means people will find the level hard. A high score from the feel player alone does
+ * not mean people will find it easy: the careful player is the better check for that.
  */
 import { forces, freeHooks, isSolved, sameHook, seeded, type Arrangement, type Hook, type Puzzle } from './engine';
 
@@ -17,6 +21,9 @@ export type Sight = 'feel' | 'guide';
 const MAX_ANGLE = 0.28;
 const MIN_ANGLE = 0.03;
 const SOFT = 12;
+
+/** An unopened parcel looks and sounds like a 5 (PARCEL_LOOK in Play.tsx). */
+const PARCEL_LOOK = 5;
 
 function tilt(t: number): number {
   if (t === 0) return 0;
@@ -111,6 +118,92 @@ export function playOnce(p: Puzzle, sight: Sight, rand: () => number): Try {
   return { solved: isSolved(p, arr), moves };
 }
 
+/** Moves before Old Moss offers help (offerMoves in guide.ts): the point where a player counts as stuck. */
+export function stuckAt(bobbles: number): number {
+  return 2 * bobbles + 4;
+}
+
+/** Which way a branch leans, as a player sees it: 1 right side down, -1 left side down, 0 level. */
+function lean(t: number): number {
+  return t === 0 ? 0 : t > 0 ? 1 : -1;
+}
+
+/**
+ * One try by the careful player (11B): plays the way a person can. In the game a branch only tilts after a Bobble is
+ * let go, so it never previews a move. It hangs the heaviest-looking Bobble first, on the side that is up, on a hook it
+ * picks without seeing the result. Then it watches the most tilted branch and tries a sensible fix: a Bobble on the low
+ * side moves in or across, or one on the high side moves out; sometimes it just tries something. Every try costs a
+ * move. A try that looks worse is usually undone (the move still counted). It is solved only before Old Moss would
+ * offer help. It never knows a parcel's weight: it only sees how the branch tilts.
+ */
+export function playCareful(p: Puzzle, rand: () => number): Try {
+  const free = freeHooks(p);
+  const n = p.pieces.length;
+  const pick = <T>(xs: T[]): T => xs[Math.floor(rand() * xs.length)];
+  const taken = (a: Arrangement, h: Hook) => a.some((x) => !!x && sameHook(x, h));
+  const anyMove = (a: Arrangement): Arrangement => {
+    const item = Math.floor(rand() * n);
+    const options = free.filter((h) => !sameHook(a[item], h));
+    return options.length ? moveTo(a, item, pick(options)) : a;
+  };
+  let arr: Arrangement = p.pieces.map(() => null);
+  let moves = 0;
+  const order = p.pieces
+    .map((x, i) => ({ i, w: (x.kind === 'wrapped' ? PARCEL_LOOK : x.weight) + rand() * 0.5 }))
+    .sort((a, b) => b.w - a.w)
+    .map((x) => x.i);
+  for (const item of order) {
+    const open = free.filter((h) => !taken(arr, h));
+    if (!open.length) return { solved: false, moves };
+    const t = forces(p, arr).torque;
+    const b = pick([...new Set(open.map((h) => h.beam))]);
+    const side = lean(t[b]) === 0 ? (rand() < 0.5 ? -1 : 1) : -lean(t[b]);
+    const onSide = open.filter((h) => h.beam === b && h.side === side);
+    const onBeam = open.filter((h) => h.beam === b);
+    arr = moveTo(arr, item, pick(onSide.length ? onSide : onBeam));
+    moves++;
+  }
+  const budget = stuckAt(n);
+  let now = looks(p, arr, 'feel');
+  while (!isSolved(p, arr) && moves < budget) {
+    const f = forces(p, arr);
+    let b = -1;
+    let worst = 0;
+    f.torque.forEach((t, k) => {
+      if (Math.abs(t) > worst) {
+        worst = Math.abs(t);
+        b = k;
+      }
+    });
+    let next: Arrangement = arr;
+    if (b >= 0 && rand() >= 0.25) {
+      const s = lean(f.torque[b]);
+      const low = arr.flatMap((h, i) => (h && h.beam === b && h.side === s ? [i] : []));
+      const high = arr.flatMap((h, i) => (h && h.beam === b && h.side === -s ? [i] : []));
+      const onBeam = free.filter((h) => h.beam === b);
+      if (low.length && (rand() < 0.7 || !high.length)) {
+        const item = pick(low);
+        const d = (arr[item] as Hook).dist;
+        const options = onBeam.filter((h) => (h.side === s && h.dist < d) || h.side === -s);
+        if (options.length) next = moveTo(arr, item, pick(options));
+      } else if (high.length) {
+        const item = pick(high);
+        const d = (arr[item] as Hook).dist;
+        const options = onBeam.filter((h) => h.side === -s && h.dist > d);
+        if (options.length) next = moveTo(arr, item, pick(options));
+      }
+    }
+    if (next === arr) next = anyMove(arr);
+    moves++;
+    const v = looks(p, next, 'feel');
+    if (isSolved(p, next) || v <= now || rand() < 0.2) {
+      arr = next;
+      now = v;
+    }
+  }
+  return { solved: isSolved(p, arr), moves };
+}
+
 export interface Feel {
   /** Share of tries solved by watching the tilt only (0..1). */
   feel: number;
@@ -120,15 +213,23 @@ export interface Feel {
   clean: number;
   /** Average moves in the solved feel tries (0 if none). */
   moves: number;
+  /** Share of tries the careful player solves before Old Moss would offer help (0..1). */
+  careful: number;
+  /** The careful player's average moves over every try, unsolved tries counting in full. */
+  effort: number;
 }
 
 export function feelOf(p: Puzzle, tries = 80, seed = 1): Feel {
   const rand = seeded(seed);
+  // The careful player has its own random numbers, so the feel and guide results stay exactly as before.
+  const rand2 = seeded(seed * 31 + 7777777);
   const n = p.pieces.length;
   let feel = 0;
   let guide = 0;
   let clean = 0;
   let moves = 0;
+  let careful = 0;
+  let effort = 0;
   for (let k = 0; k < tries; k++) {
     const a = playOnce(p, 'feel', rand);
     if (a.solved) {
@@ -137,8 +238,18 @@ export function feelOf(p: Puzzle, tries = 80, seed = 1): Feel {
       if (a.moves === n) clean++;
     }
     if (playOnce(p, 'guide', rand).solved) guide++;
+    const c = playCareful(p, rand2);
+    if (c.solved) careful++;
+    effort += c.moves;
   }
-  return { feel: feel / tries, guide: guide / tries, clean: clean / tries, moves: feel ? Math.round((moves / feel) * 10) / 10 : 0 };
+  return {
+    feel: feel / tries,
+    guide: guide / tries,
+    clean: clean / tries,
+    moves: feel ? Math.round((moves / feel) * 10) / 10 : 0,
+    careful: careful / tries,
+    effort: Math.round((effort / tries) * 10) / 10,
+  };
 }
 
 const hookName = (h: Hook): string => (h.side < 0 ? 'L' : 'R') + h.dist;
