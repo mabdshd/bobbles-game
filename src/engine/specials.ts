@@ -4,7 +4,7 @@
  * its solutions. 11C: a twist is kept for its idea, not made as hard as possible (the builder no longer looks for the
  * strongest catch), finales celebrate familiar ideas, and no named level asks for more than 5 Bobbles.
  */
-import { ONE, T, TWOS, WIDE, sameHook, type Arrangement, type Puzzle, type Template } from './engine';
+import { ONE, SMALL, T, TWOS, WIDE, sameHook, type Arrangement, type Puzzle, type Template } from './engine';
 
 export type SpecialKind = 'first' | 'twist' | 'finale';
 
@@ -62,7 +62,7 @@ export const SPECIALS: Record<number, Special> = {
     kind: 'twist',
     idea: 'the heaviest Bobble must hang on the little branch',
     limit: 8,
-    templates: [T(TWOS, 3), T(WIDE, 3), T(TWOS, 4)],
+    templates: [T(SMALL, 3), T(TWOS, 3), T(WIDE, 3)],
     holds: (p, sols) => {
       const h = pick(p, true);
       return always(sols, (a) => a[h]!.beam > 0);
@@ -71,10 +71,10 @@ export const SPECIALS: Record<number, Special> = {
   28: {
     name: 'The Willow Sings',
     kind: 'finale',
-    idea: 'three Bobbles share the little branch in every answer, to celebrate the grove',
+    idea: 'at least two Bobbles share the little branch in every answer, to celebrate the grove',
     limit: 12,
-    templates: [T(WIDE, 4), T(WIDE, 5)],
-    holds: (p, sols) => always(sols, (a) => a.filter((h) => !!h && h.beam > 0).length >= 3),
+    templates: [T(WIDE, 4), T(TWOS, 4), T(SMALL, 4)],
+    holds: (p, sols) => always(sols, (a) => a.filter((h) => !!h && h.beam > 0).length >= 2),
   },
   39: {
     name: 'Don’t Wake Bumble',
@@ -111,10 +111,10 @@ export const SPECIALS: Record<number, Special> = {
   62: {
     name: 'Up and Away',
     kind: 'finale',
-    idea: 'two balloons and a sleeper',
+    idea: 'a balloon and a sleeper together, on one long branch',
     limit: 12,
-    templates: [T(ONE(4), 3, { balloons: 2, sleepers: 1 }), T(TWOS, 3, { balloons: 2, sleepers: 1 })],
-    holds: (p) => count(p, 'balloon') === 2 && p.sleepers.length === 1,
+    templates: [T(ONE(4), 3, { balloons: 1, sleepers: 1 }), T(ONE(3), 3, { balloons: 1, sleepers: 1 })],
+    holds: (p) => count(p, 'balloon') >= 1 && p.sleepers.length === 1,
   },
   75: {
     name: 'A Letter from the Sky',
@@ -142,7 +142,7 @@ export const SPECIALS: Record<number, Special> = {
     kind: 'twist',
     idea: 'the twins must share a little branch with nobody else',
     limit: 8,
-    templates: [T(TWOS, 3, { twins: 1 }), T(TWOS, 4, { twins: 1 })],
+    templates: [T(SMALL, 3, { twins: 1 }), T(SMALL, 4, { twins: 1 }), T(TWOS, 3, { twins: 1 }), T(TWOS, 4, { twins: 1 })],
     holds: (p, sols) => {
       const t = p.pieces.findIndex((x) => x.twin !== undefined);
       if (t < 0) return false;
@@ -159,9 +159,10 @@ export const SPECIALS: Record<number, Special> = {
     idea: 'twins together with two earlier ideas',
     limit: 12,
     templates: [
+      T(SMALL, 3, { twins: 1, balloons: 1, sleepers: 1 }),
+      T(TWOS, 3, { twins: 1, balloons: 1, sleepers: 1 }),
+      T(WIDE, 3, { twins: 1, wrapped: 1, balloons: 1 }),
       T(TWOS, 4, { twins: 1, balloons: 1, sleepers: 1 }),
-      T(TWOS, 4, { twins: 1, wrapped: 1, balloons: 1 }),
-      T(WIDE, 4, { twins: 1, balloons: 1, sleepers: 1 }),
     ],
     holds: (p) => hasTwins(p) && (count(p, 'balloon') > 0 ? 1 : 0) + (count(p, 'wrapped') > 0 ? 1 : 0) + (p.sleepers.length > 0 ? 1 : 0) >= 2,
   },

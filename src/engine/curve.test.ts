@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGN, WORLDS, roleOf } from './engine';
 import { feelOf, patternOf } from './measure';
-import { capOf, gates } from './plan';
+import { TRIES, capOf, gates } from './plan';
 import { LEVELS } from '../levels';
 
 /** 11C: forgiving to finish, mastery optional. These tests enforce the level plan. */
@@ -31,7 +31,7 @@ describe('Volume 1 plan (11C)', () => {
   });
 
   it('every level is within reach of the beginner and the thinker, with no cliffs (prints the misses)', () => {
-    const f = LEVELS.map((p, i) => feelOf(p, 60, i + 1));
+    const f = LEVELS.map((p, i) => feelOf(p, TRIES, i + 1));
     const misses: string[] = [];
     const cliffs: string[] = [];
     LEVELS.forEach((_, i) => {

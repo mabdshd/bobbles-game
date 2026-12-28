@@ -510,6 +510,14 @@ function two(side: Side, dist: number): BeamSpec[] {
 /** A small beam hanging from any top hook, on either side. */
 export const TWOS: BeamSpec[][] = [two(1, 1), two(1, 2), two(1, 3), two(-1, 1), two(-1, 2), two(-1, 3)];
 
+/**
+ * 11C.3: the short top branch (2 hooks each side) with a little branch of 2 hanging 1 or 2 out, on either side: the
+ * shape of the Willow Boughs and Blossom Bridge teaching levels, used for their practice levels and rests.
+ */
+export const SMALL: BeamSpec[][] = [1, 2].flatMap((dist) =>
+  ([-1, 1] as Side[]).map((side): BeamSpec[] => [{ reach: 2 }, { reach: 2, hang: { beam: 0, side, dist } }]),
+);
+
 /** Two small beams. Only layouts where the small beams never touch. */
 export const THREES: BeamSpec[][] = [
   [{ reach: 3 }, { reach: 2, hang: { beam: 0, side: -1, dist: 2 } }, { reach: 2, hang: { beam: 0, side: 1, dist: 3 } }],
@@ -641,13 +649,15 @@ export function levelInfo(n: number): { world: number; index: number } {
  * The planned difficulty of each world, in bits: where its everyday levels start and end, and its finale (11C:
  * gentler, after the independent review and the careful player). The tests and the two players decide the rest.
  */
+// 11C.3: the aims match what each grove's shapes can really be (one branch with 3 Bobbles is at most about 7 to 8
+// bits), so the builder no longer reaches for a harder shape just to hit a number.
 const PLAN: { lo: number; hi: number; finale: number }[] = [
   { lo: 4, hi: 6, finale: 6.6 },
-  { lo: 6.5, hi: 10, finale: 10.8 },
-  { lo: 5, hi: 10, finale: 10.8 },
-  { lo: 5, hi: 10.5, finale: 11.5 },
-  { lo: 5, hi: 10.5, finale: 11.5 },
-  { lo: 6.5, hi: 11.5, finale: 12.5 },
+  { lo: 6, hi: 8.5, finale: 9 },
+  { lo: 4.5, hi: 7, finale: 7.5 },
+  { lo: 4.5, hi: 7.5, finale: 8 },
+  { lo: 4.5, hi: 7.5, finale: 8 },
+  { lo: 6.5, hi: 9.5, finale: 10 },
 ];
 /** Starlit Sky: a gentle wave that starts here, never a wall. */
 const ENDLESS_LO = 7.5;

@@ -15,7 +15,7 @@
  * - Twists keep their idea, but are no longer chosen for being as hard as possible.
  */
 import {
-  CAMPAIGN, ONE, T, TWOS, WAYS_CAP, WIDE, WORLDS, collect, generate, levelInfo, roleOf, search, seeded, signature, targetScore,
+  CAMPAIGN, ONE, SMALL, T, TWOS, WAYS_CAP, WIDE, WORLDS, collect, generate, levelInfo, roleOf, search, seeded, signature, targetScore,
   type Puzzle, type Role, type Template,
 } from './engine';
 import { feelOf, patternOf, type Feel } from './measure';
@@ -23,6 +23,9 @@ import { specialOf } from './specials';
 
 /** Most answers a level may have, by role. Teaching levels are hand-made. */
 export const CAPS: Record<Role, number> = { teach: WAYS_CAP, practice: 30, normal: 24, breather: 40, big: 16, twist: 8, finale: 12 };
+
+/** Tries per player when the builder and the tests measure a level (11C.3: 120, so a share is right to about ±6 points, not ±9). */
+export const TRIES = 120;
 
 /** The answer limit for one level. A named level sets its own. */
 export function capOf(n: number): number {
@@ -70,9 +73,13 @@ export function expectedFeel(score: number): number {
 const MECHANIC: Partial<Template>[] = [{}, {}, { sleepers: 1 }, { balloons: 1 }, { wrapped: 1 }, { twins: 1 }];
 
 /**
- * The shapes allowed at each place in each grove: the plan for Dewdrop Meadow and Willow Boughs, then one pattern for
- * the rest. 11C.2: no level with two little branches (a wall at every size tried), big levels stay on one branch with
- * one more Bobble, and a grove's first little branch comes in an everyday level with 3 Bobbles.
+ * The shapes allowed at each place in each grove (11C.3). One new thing at a time, practised where it is easy, then a
+ * climb with rests (Linehan et al. 2014):
+ * - Willow Boughs and Blossom Bridge: practice levels and rests on the short branch with a little branch (the shape of
+ *   their teaching levels); everyday levels climb to the long branch with a little branch, then the wide little branch.
+ * - Hush Hollow, Breezy Heights and Postbird Perch: one long branch up to and including the big level (which adds one
+ *   Bobble, never a new shape too); then a little branch may come back for review, and after the twist one earlier
+ *   idea may join in.
  */
 function slotTemplates(world: number, index: number, role: Role): Template[] {
   if (world === 0) {
@@ -81,29 +88,35 @@ function slotTemplates(world: number, index: number, role: Role): Template[] {
     return [T(ONE(3), 4)];
   }
   if (world === 1) {
-    if (role === 'practice') return [T(TWOS, 3)];
-    if (role === 'breather') return index >= 7 ? [T(TWOS, 3), T(WIDE, 3)] : [T(TWOS, 3)];
-    if (index <= 5) return [T(TWOS, 4), T(TWOS, 3)];
-    if (index === 7) return [T(WIDE, 3)];
-    return [T(WIDE, 4), T(WIDE, 3), T(TWOS, 4)];
+    if (role === 'practice') return [T(SMALL, 3)];
+    // A rest: the grove's gentle shape, or a familiar single branch when that is the real rest.
+    if (role === 'breather') return [T(SMALL, 3), T(ONE(3), 3), T(ONE(4), 3)];
+    if (index <= 7) return [T(SMALL, 4), T(TWOS, 3)];
+    return [T(TWOS, 3), T(WIDE, 3), T(SMALL, 4)];
   }
   const m = MECHANIC[world] ?? {};
-  const twins = world === 5;
-  if (role === 'practice') return twins ? [T(TWOS, 3, m), T(WIDE, 3, m)] : index === 2 ? [T(ONE(3), 2, m)] : [T(ONE(3), 2, m), T(ONE(3), 3, m)];
-  if (role === 'breather') return twins ? [T(TWOS, 3, m), T(WIDE, 3, m)] : [T(ONE(3), 2, m), T(ONE(3), 3, m), T(ONE(4), 3, m)];
-  if (role === 'big') return twins ? [T(WIDE, 4, m), T(TWOS, 4, m)] : [T(ONE(4), 4, m), T(TWOS, 3, m)];
-  // Everyday levels: the grove's idea on familiar branches. After the twist, one earlier idea may join in.
-  const base = twins ? [T(TWOS, 3, m), T(WIDE, 3, m), T(WIDE, 4, m)] : [T(ONE(3), 3, m), T(ONE(4), 3, m), T(TWOS, 3, m), T(TWOS, 4, m)];
-  if (index <= WORLDS[world].twist) return base;
+  if (world === 5) {
+    if (role === 'practice') return [T(SMALL, 3, m), T(SMALL, 4, m)];
+    if (role === 'breather') return [T(SMALL, 3, m), T(ONE(3), 3, m), T(ONE(4), 3, m)];
+    if (role === 'big') return [T(WIDE, 4, m), T(TWOS, 4, m), T(SMALL, 4, m)];
+    const base = [T(SMALL, 4, m), T(TWOS, 3, m), T(WIDE, 3, m)];
+    if (index <= WORLDS[world].twist) return base;
+    return [...base, T(WIDE, 4, m), T(WIDE, 4, { twins: 1, balloons: 1 }), T(TWOS, 4, { twins: 1, sleepers: 1 })];
+  }
+  if (role === 'practice') return index === 2 ? [T(ONE(3), 2, m)] : [T(ONE(3), 2, m), T(ONE(3), 3, m)];
+  if (role === 'breather') return [T(ONE(3), 2, m), T(ONE(3), 3, m), T(ONE(4), 3, m)];
+  if (role === 'big') return [T(ONE(4), 4, m), T(ONE(3), 4, m)];
+  const base = [T(ONE(3), 3, m), T(ONE(4), 3, m)];
+  if (index <= 8) return base;
+  const review = [...base, T(TWOS, 3, m)];
+  if (index <= WORLDS[world].twist) return review;
   const extra: Template[] =
     world === 3
-      ? [T(TWOS, 3, { balloons: 1, sleepers: 1 })]
+      ? [T(ONE(4), 3, { balloons: 1, sleepers: 1 }), T(TWOS, 3, { balloons: 1, sleepers: 1 })]
       : world === 4
-        ? [T(TWOS, 3, { wrapped: 1, balloons: 1 })]
-        : world === 5
-          ? [T(WIDE, 4, { twins: 1, balloons: 1 }), T(TWOS, 4, { twins: 1, sleepers: 1 })]
-          : [T(WIDE, 4, m)];
-  return [...base, ...extra];
+        ? [T(ONE(4), 3, { wrapped: 1, balloons: 1 }), T(TWOS, 3, { wrapped: 1, balloons: 1 })]
+        : [T(ONE(4), 4, m)];
+  return [...review, ...extra];
 }
 
 /** Plenty of never-seen candidates from some shapes (a few rounds each, no repeats). */
@@ -157,10 +170,10 @@ function choose(n: number, done: Puzzle[], beginner: number[], used: Set<string>
     notes.push(`level ${n} (${role}): no candidates at all, used a fallback`);
     for (const t of WORLDS[world].templates) {
       const p = generate(t, rand, 0.2, used);
-      if (p) return { p, b: feelOf(p, 60, n).careful };
+      if (p) return { p, b: feelOf(p, TRIES, n).careful };
     }
     const p = WORLDS[world].intro[WORLDS[world].intro.length - 1];
-    return { p, b: feelOf(p, 60, n).careful };
+    return { p, b: feelOf(p, TRIES, n).careful };
   }
 
   const cost = (p: Puzzle) => {
@@ -168,9 +181,13 @@ function choose(n: number, done: Puzzle[], beginner: number[], used: Set<string>
     const repeat = patternOf(p) === prevPattern && !(role === 'practice' && (prevRole === 'practice' || prevRole === 'teach'));
     return (
       Math.abs(p.score - target) +
-      (repeat ? 2.5 : 0) +
+      (repeat ? 4 : 0) +
       1.2 * Math.max(0, patterns.filter((x) => x === patternOf(p)).length - 2) +
-      3 * Math.max(0, rise - (peak ? 2.5 : 1.5))
+      6 * Math.max(0, rise - (peak ? 2.5 : 1.5)) +
+      // A rest is a rest: gentler candidates are tried first, but the two players decide (the score can mislead).
+      (role === 'breather' && p.score > prev.score ? 3 : 0) +
+      // On a branch grove, a rest keeps the grove's own shape when it can.
+      (role === 'breather' && SHAPE_IDEA.has(world) && p.beams.length === 1 ? 1 : 0)
     );
   };
   fits.sort((a, b) => cost(a) - cost(b));
@@ -179,7 +196,7 @@ function choose(n: number, done: Puzzle[], beginner: number[], used: Set<string>
   const miss = (f: Feel) => 2 * Math.max(0, need - f.careful) + Math.max(0, g.thinker - f.feel);
   const checked: { p: Puzzle; f: Feel; m: number }[] = [];
   const tryOne = (p: Puzzle): boolean => {
-    const f = feelOf(p, 60, n);
+    const f = feelOf(p, TRIES, n);
     const m = miss(f);
     checked.push({ p, f, m });
     return m === 0;
@@ -207,7 +224,7 @@ export function buildCampaign(): Campaign {
     let b: number;
     if (roleOf(n) === 'teach') {
       p = WORLDS[world].intro[index];
-      b = feelOf(p, 60, n).careful;
+      b = feelOf(p, TRIES, n).careful;
     } else {
       ({ p, b } = choose(n, levels, beginner, used, notes));
     }
