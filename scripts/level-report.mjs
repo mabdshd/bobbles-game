@@ -6,14 +6,19 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { WORLDS, levelInfo, roleOf, scoreOf, solutions, targetScore } from '../src/engine/engine';
 import { feelOf, patternOf, piecesOf, shapeOf } from '../src/engine/measure';
-import { capOf, expectedFeel, feelWindow, leastPieces } from '../src/engine/plan';
+import { TRIES, capOf, expectedFeel, gates, leastPieces } from '../src/engine/plan';
 import { specialOf } from '../src/engine/specials';
 import { LEVELS } from '../src/levels';
 
 const pct = (x) => Math.round(x * 100);
 const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-/** The report checks with different random numbers from the level builder, so it is an independent check. */
+/**
+ * 11C.6: two measures. The builder's own measure (the same tries and random numbers as the builder and the tests), and
+ * an independent check with other random numbers and many more tries. The builder tries many candidates and keeps one
+ * that passes on its own random numbers, so it can keep a lucky one; the independent check shows the true picture.
+ */
 const CHECK_SEED = 50000;
+const CHECK_TRIES = 400;
 
 function ranks(xs) {
   const idx = xs.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]);
@@ -44,20 +49,20 @@ function spearman(a, b) {
 }
 
 const started = Date.now();
-console.log('Measuring every level (80 tries each: the feel player by feel and with Guide, and the careful player)…');
+console.log(`Measuring every level (independent check: ${CHECK_TRIES} tries each; plus the builder's own measure)…`);
 const rows = LEVELS.map((p, i) => {
   const n = i + 1;
   const { world, index } = levelInfo(n);
   const role = roleOf(n);
-  const f = feelOf(p, 80, n + CHECK_SEED);
-  // The builder judges with 60 tries and its own seed; the same measure decides whether a level sits inside its window.
-  const f60 = role === 'teach' ? f.feel : feelOf(p, 60, n).feel;
+  const f = feelOf(p, CHECK_TRIES, n + CHECK_SEED);
+  // The builder's own measure: the same tries and random numbers as the builder and the tests.
+  const b = role === 'teach' ? f : feelOf(p, TRIES, n);
   const verdict = role === 'teach' ? 'teaching level' : f.feel >= 0.85 ? 'no catch' : f.feel <= 0.35 ? 'needs insight' : 'some thinking';
-  return { n, world: WORLDS[world].id, index: index + 1, role, shape: shapeOf(p), pieces: piecesOf(p), count: p.pieces.length, pattern: patternOf(p), ways: p.ways, score: p.score, target: Math.round(targetScore(n) * 10) / 10, ...f, f60, verdict };
+  return { n, world: WORLDS[world].id, index: index + 1, role, shape: shapeOf(p), pieces: piecesOf(p), count: p.pieces.length, pattern: patternOf(p), ways: p.ways, score: p.score, target: Math.round(targetScore(n) * 10) / 10, ...f, bFeel: b.feel, bCareful: b.careful, verdict };
 });
 
-const head = 'level,world,n_in_world,role,shape,bobbles,pattern,ways,score,target,feel_pct,guide_pct,careful_pct,careful_effort,clean_pct,avg_moves,verdict';
-const lines = rows.map((r) => [r.n, r.world, r.index, r.role, r.shape, r.pieces, r.pattern, r.ways, r.score, r.target, pct(r.feel), pct(r.guide), pct(r.careful), r.effort, pct(r.clean), r.moves, r.verdict].join(','));
+const head = 'level,world,n_in_world,role,shape,bobbles,pattern,ways,score,target,feel_pct,guide_pct,careful_pct,careful_effort,clean_pct,avg_moves,verdict,builder_feel_pct,builder_careful_pct';
+const lines = rows.map((r) => [r.n, r.world, r.index, r.role, r.shape, r.pieces, r.pattern, r.ways, r.score, r.target, pct(r.feel), pct(r.guide), pct(r.careful), r.effort, pct(r.clean), r.moves, r.verdict, pct(r.bFeel), pct(r.bCareful)].join(','));
 const out = join(homedir(), 'Downloads', 'bobbles-level-report.csv');
 writeFileSync(out, [head, ...lines].join('\n') + '\n');
 
@@ -89,11 +94,15 @@ console.log(`\nLevels over their answer limit: ${overCap.length}${overCap.length
 let repeats = 0;
 for (let i = 1; i < rows.length; i++) if (rows[i].pattern === rows[i - 1].pattern && !(rows[i].role === 'teach' && rows[i - 1].role === 'teach')) repeats++;
 console.log(`Same pattern as the level before: ${repeats} times`);
-const outside = play.filter((r) => {
-  const [lo, hi] = feelWindow(r.n);
-  return r.f60 < lo || r.f60 > hi;
-}).map((r) => `${r.n}(${pct(r.f60)}%)`);
-console.log(`Levels outside their feel window: ${outside.length}${outside.length ? ' → ' + outside.join(' ') : ''}`);
+const below = (beginner, thinker, n) => beginner < gates(n).beginner || thinker < gates(n).thinker;
+const byBuilder = play.filter((r) => below(r.bCareful, r.bFeel, r.n)).map((r) => r.n);
+console.log(`Below their floors by the builder's measure (what the tests see): ${byBuilder.length}${byBuilder.length ? ' → ' + byBuilder.join(' ') : ''}`);
+const byCheck = play
+  .filter((r) => below(r.careful, r.feel, r.n))
+  .map((r) => `${r.n} ${r.role}: beginner ${pct(r.careful)}% (floor ${pct(gates(r.n).beginner)}%), thinker ${pct(r.feel)}% (floor ${pct(gates(r.n).thinker)}%)`);
+console.log(`Below their floors by the independent check (${CHECK_TRIES} tries): ${byCheck.length}${byCheck.length ? '\n  ' + byCheck.join('\n  ') : ''}`);
+const lift = (a, b) => (avg(play.map((r) => r[a] - r[b])) * 100).toFixed(1);
+console.log(`How much kinder the builder's measure is on average (luck in the choosing): thinker ${lift('bFeel', 'feel')} points, beginner ${lift('bCareful', 'careful')} points`);
 const few = play.filter((r) => r.count < leastPieces(r.n)).map((r) => r.n);
 console.log(`Levels with too few Bobbles: ${few.length}${few.length ? ' → ' + few.join(' ') : ''}`);
 console.log('Twist levels (how much harder by feel than their size suggests):');
